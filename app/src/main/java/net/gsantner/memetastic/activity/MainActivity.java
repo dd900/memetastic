@@ -151,6 +151,7 @@ public class MainActivity extends AppCompatActivity
     private long _lastInfoBarTextShownAt = 0;
     private SearchView _searchView;
     private MenuItem _searchItem;
+    private TemplateActions templates;
     private String _currentSearch = "";
 
     private static final String BOTTOM_NAV_POSITION = "bottom_nav_position";
@@ -249,6 +250,14 @@ public class MainActivity extends AppCompatActivity
         }
 
         _bottomNav.setOnNavigationItemSelectedListener(this);
+        templates = new TemplateActions(this);
+        if (PermissionChecker.hasExtStoragePerm(this)) templates.receiveShare();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (templates != null) templates.dismiss();
+        super.onDestroy();
     }
 
     public void updateHiddenNavOption() {
@@ -334,6 +343,7 @@ public class MainActivity extends AppCompatActivity
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults)) {
             ContextUtils.checkForAssetUpdates(this);
+            templates.receiveShare();
         }
         new AssetUpdater.LoadAssetsThread(this).start();
         selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);
@@ -354,6 +364,9 @@ public class MainActivity extends AppCompatActivity
         List<MemeData.Image> imageList = null;
 
         switch (item.getItemId()) {
+            case R.id.action_add_template:
+                if (PermissionChecker.doIfPermissionGranted(this)) templates.choose();
+                return true;
             case R.id.action_picture_from_gallery: {
                 if (PermissionChecker.doIfPermissionGranted(this)) {
                     Intent i = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -467,6 +480,10 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == TemplateActions.PICK) {
+            if (resultCode == RESULT_OK && data != null) templates.picked(data);
+            return;
+        }
 
         if (requestCode == REQUEST_LOAD_GALLERY_IMAGE) {
             if (resultCode == RESULT_OK && data != null) {
@@ -690,6 +707,7 @@ public class MainActivity extends AppCompatActivity
         updateSearchFilter("");
         boolean isCreateTab = _bottomNav.getSelectedItemId() == R.id.nav_mode_create;
         menu.findItem(R.id.action_picture_from_camera).setVisible(isCreateTab);
+        menu.findItem(R.id.action_add_template).setVisible(isCreateTab);
         menu.findItem(R.id.action_picture_from_gallery).setVisible(isCreateTab);
         menu.findItem(R.id.action_search_meme).setVisible(isCreateTab);
 

@@ -179,7 +179,6 @@ public class AssetUpdater {
     }
 
     public static class LoadAssetsThread extends Thread {
-        private static boolean _isAlreadyLoading = false;
 
         private Context _context;
         private AppSettings _appSettings;
@@ -193,10 +192,13 @@ public class AssetUpdater {
 
         @Override
         public void run() {
-            if (_isAlreadyLoading) {
-                return;
+            // An import may finish during startup; never drop its refresh.
+            synchronized (LoadAssetsThread.class) {
+                load();
             }
-            _isAlreadyLoading = true;
+        }
+
+        private void load() {
             List<MemeData.Font> fonts = MemeData.getFonts();
             List<MemeData.Image> images = MemeData.getImages();
             fonts.clear();
@@ -218,11 +220,11 @@ public class AssetUpdater {
             guessLastUsedFont(fonts);
 
             MemeData.setWasInit(true);
-            _isAlreadyLoading = false;
             AppCast.ASSETS_LOADED.send(_context);
         }
 
         private void guessLastUsedFont(final List<MemeData.Font> fonts) {
+            if (fonts.isEmpty()) return;
             String lastFont = _appSettings.getLastUsedFont();
             if (lastFont.startsWith(_context.getFilesDir().getAbsolutePath())) {
                 lastFont = "";
@@ -237,7 +239,8 @@ public class AssetUpdater {
             if (!folder.exists() && !folder.mkdirs()) {
                 return;
             }
-            if (folder.list().length == 0) {
+            String[] entries = folder.list();
+            if (entries == null || entries.length == 0) {
                 return;
             }
 
@@ -401,6 +404,8 @@ public class AssetUpdater {
             tags.add(MemeConfig.Image.IMAGE_TAG_OTHER);
         }
 
+        // Match Image.fromJson so new files appear before the next launch.
+        if (!tags.contains("all")) tags.add("all");
         MemeConfig.Image confImage = new MemeConfig.Image();
         confImage.setCaptions(new ArrayList<MemeConfig.Caption>());
         confImage.setFilename(filename);

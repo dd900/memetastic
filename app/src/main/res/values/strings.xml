@@ -153,4 +153,16 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="show_edited_image">Show edited image</string>
     <string name="save_as_template">Save as template</string>
 
+    <string name="add_template">Add template</string>
+    <string name="template_files">Choose images</string>
+    <string name="template_url">From image URL</string>
+    <string name="template_paste">From clipboard</string>
+    <string name="template_link_hint">https://example.com/image.jpg</string>
+    <string name="template_bad_link">Enter a direct HTTPS image link.</string>
+    <string name="template_empty">No image or image link found.</string>
+    <string name="template_confirm">Add shared images to your template library? (%1$d)</string>
+    <string name="template_edit">Open in editor</string>
+    <string name="template_loading">Importing templates…</string>
+    <string name="template_result">Added: %1$d · Duplicates: %2$d · Failed: %3$d</string>
+    <string name="template_limit">Use JPEG, PNG or WebP images up to 20 MB and 32 megapixels.</string>
 </resources>

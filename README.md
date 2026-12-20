@@ -8,7 +8,7 @@
 <b>Simple Meme Creator</b>. Completely ad-free, and adds no watermarks.
 Memes can be created from image templates in MemeTastic pictures folder,
 from pictures shared into the app and pictures from gallery & camera.
-No internet connection required or used.
+Works offline. Internet access is used only when you request a template from an HTTPS URL.
 
 <div style="display:flex;" >
 <a href="https://f-droid.org/repository/browse/?fdid=io.github.gsantner.memetastic">
@@ -113,12 +113,14 @@ Both, free as in beer and free as in freedom. For more information, see [Open So
 When you install MemeTastic you will only find assets that are under a free license or under public domain. Images that get memes or meme templates are usually under copyright and fair use is a legal gray area. For that reason, MemeTastic does not bundle non-free images.
 
 #### How do I add templates?
-MemeTastic creates a folder »Pictures»memetastic»templates in your device storage for you. Copy images (.jpg/.png) to this folder and they will appear in the list of templates.
+In **Create → ⋮ → Add template**, choose one or more files, enter a direct HTTPS image URL, or paste an image or link from the clipboard. You can also share images to MemeTastic from another app. A single shared image can still open directly in the editor.
+
+JPEG, PNG and WebP files up to 20 MiB and 32 megapixels are copied into the `templates` folder under your save directory. Byte-identical custom templates are skipped. Long-press a custom template to rename it or confirm deletion. Deleting removes the actual file in that folder, including manually added files.
 
 #### Does MemeTastic download templates?
-No, MemeTastic is a complete offline app. It has no internet access and can neither upload nor download data on its own.  
+Only when you confirm a direct HTTPS image link. No automatic downloads or uploads.
 
-The MemeTastic project instead collected a list of sites for you where may get meme templates from. You can find links [on this site](#meme-template-sources).
+See [Meme Template Sources](#meme-template-sources) for sites to browse.
 
 #### Where can I find Meme Templates?
 See [Meme Template Sources](#meme-template-sources) section.
