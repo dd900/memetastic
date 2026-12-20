@@ -58,11 +58,22 @@ public class CaptionActivityTest {
     private void click(int id) {
         org.robolectric.shadows.ShadowLooper.runUiThreadTasks();
         assertTrue(activity.findViewById(id).performClick());
+        // ButterKnife posts a shared click reset; drain it before Robolectric drops this looper.
+        org.robolectric.shadows.ShadowLooper.runUiThreadTasks();
     }
 
     private void assertSaved() {
         File dir = AssetUpdater.getMemesDir(AppSettings.get());
         assertTrue(dir.listFiles(file -> file.getName().endsWith(".jpg") && file.length() > 0).length > 0);
+    }
+
+    @Test public void unavailableFontRendersLikeFirstPickerEntry() {
+        click(R.id.add_text);
+        activity._create_caption.setText("Test font");
+        activity.captions.selected().font = "missing.ttf";
+        Bitmap fallback = activity._imageEditView.export();
+        activity.captions.selected().font = MemeData.getFonts().get(0).fullPath.getAbsolutePath();
+        assertTrue(fallback.sameAs(activity._imageEditView.export()));
     }
 
     @Test public void autosaveWithOnlyThirdCaption() {
@@ -80,6 +91,8 @@ public class CaptionActivityTest {
     private void menu(int id) {
         PopupMenu menu = new PopupMenu(activity, activity._toolbar);
         activity.onCreateOptionsMenu(menu.getMenu());
+        activity.onPrepareOptionsMenu(menu.getMenu());
+        assertTrue(menu.getMenu().findItem(id).isVisible());
         assertTrue(activity.onOptionsItemSelected(menu.getMenu().findItem(id)));
     }
 
@@ -104,5 +117,36 @@ public class CaptionActivityTest {
         assertEquals(View.GONE, activity._editBar.getVisibility());
         menu(R.id.action_save);
         assertSaved();
+    }
+
+    @Test public void layoutFollowsRenameAndDeletionButNeverRestoresWords() throws Exception {
+        click(R.id.add_text);
+        activity._create_caption.setText("private caption");
+        activity.captions.selected().x = .25f;
+        activity.captions.selected().font = "custom.ttf";
+        activity.onColorSelected(R.id.meme_dialog__color_picker_for_text, Color.RED);
+        menu(R.id.save_layout);
+        assertFalse(AppSettings.get().getDefaultPreferences().getAll().toString().contains("private caption"));
+        controller.recreate();
+        assertEquals("private caption", controller.get().captions.selected().text);
+        controller.pause().stop().destroy();
+        File renamed = new File(template.getParentFile(), "renamed.png");
+        assertTrue(template.renameTo(renamed));
+        AppSettings.get().changeTemplatePath(template, renamed);
+        template = renamed;
+        new AssetUpdater.LoadAssetsThread(RuntimeEnvironment.getApplication()).run();
+        open();
+        assertFalse(activity.captions.hasText());
+        assertEquals(1, activity.captions.boxes().size());
+        assertEquals(.25f, activity.captions.boxes().get(0).x, .001f);
+        assertEquals("custom.ttf", activity.captions.boxes().get(0).font);
+        assertEquals(Color.RED, activity.captions.boxes().get(0).color);
+        controller.pause().stop().destroy();
+        byte[] data = java.nio.file.Files.readAllBytes(template.toPath());
+        assertTrue(template.delete());
+        AppSettings.get().changeTemplatePath(template, null);
+        java.nio.file.Files.write(template.toPath(), data);
+        open();
+        assertTrue(activity.captions.boxes().isEmpty());
     }
 }

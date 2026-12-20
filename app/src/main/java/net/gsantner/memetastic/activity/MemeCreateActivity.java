@@ -126,6 +126,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     //#####################
     private static boolean _doubleBackToExitPressedOnce = false;
     CaptionDocument captions;
+    private File template;
     private boolean typing;
     private long _memeSavetime = -1;
     private File _predefinedTargetFile = null;
@@ -189,7 +190,10 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             return false;
         }
         _memeEditorElements = savedInstanceState == null ? null : (MemeEditorElements) savedInstanceState.getSerializable("memeObj");
-        if (_memeEditorElements == null) _memeEditorElements = new MemeEditorElements();
+        if (_memeEditorElements == null) {
+            _memeEditorElements = new MemeEditorElements();
+            if (template != null) _memeEditorElements.captions.loadLayout(_app.settings.getLayout(template));
+        }
         captions = _memeEditorElements.captions;
         _memeEditorElements.getImageMain().setDisplayImage(bitmap);
         _imageEditView.bind(captions, this::updateSelection);
@@ -246,14 +250,6 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             captions.select(index);
             updateSelection(true);
         }).show();
-    }
-
-    public MemeData.Font getFont(String filepath) {
-        MemeData.Font font = MemeData.findFont(new File(filepath));
-        if (font == null) {
-            font = MemeData.getFonts().get(0);
-        }
-        return font;
     }
 
     @Override
@@ -322,7 +318,10 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             bitmap = ContextUtils.get().loadImageFromFilesystem(_predefinedTargetFile, _app.settings.getRenderQualityReal());
         } else {
             String imagePath = getIntent().getStringExtra(EXTRA_IMAGE_PATH);
-            bitmap = ContextUtils.get().loadImageFromFilesystem(new File(imagePath), _app.settings.getRenderQualityReal());
+            File source = new File(imagePath);
+            MemeData.Image image = MemeData.findImage(source);
+            if (image != null && image.isTemplate) template = source;
+            bitmap = ContextUtils.get().loadImageFromFilesystem(source, _app.settings.getRenderQualityReal());
         }
         return bitmap;
     }
@@ -381,7 +380,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         menu.findItem(R.id.select_text).setEnabled(captions != null && !captions.boxes().isEmpty());
-        menu.findItem(R.id.save_layout).setVisible(false);
+        menu.findItem(R.id.save_layout).setVisible(template != null);
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -389,6 +388,12 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     public boolean onOptionsItemSelected(MenuItem item) {
         if (captions == null) return super.onOptionsItemSelected(item);
         switch (item.getItemId()) {
+            case R.id.save_layout:
+                if (template == null) return false;
+                _app.settings.saveLayout(template, captions.layout());
+                Toast.makeText(this, captions.boxes().isEmpty() ? R.string.layout_removed : R.string.layout_saved,
+                        Toast.LENGTH_SHORT).show();
+                return true;
             case R.id.classic_layout:
                 captions.classic(_app.settings.getLastUsedFont());
                 updateSelection(true);
@@ -525,7 +530,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                 false, getString(R.string.font));
         fontDropDown.setAdapter(fontAdapter);
         Box box = captions.selected();
-        fontAdapter.setSelectedFont(fontDropDown, getFont(box.font));
+        fontAdapter.setSelectedFont(fontDropDown, MemeData.findFont(new File(box.font)));
         textBackGroundColor.setBackgroundColor(box.color);
         textBorderColor.setBackgroundColor(box.outline);
         allCapsSwitch.setChecked(box.caps);
@@ -536,7 +541,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
         fontDropDown.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
                 MemeData.Font font = fontAdapter.getItem(position);
-                if (font == null || font.equals(getFont(box.font))) return;
+                if (font == null || font.equals(MemeData.findFont(new File(box.font)))) return;
                 captions.checkpoint();
                 box.font = font.fullPath.getAbsolutePath();
                 _app.settings.setLastUsedFont(box.font);

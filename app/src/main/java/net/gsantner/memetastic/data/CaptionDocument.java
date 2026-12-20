@@ -1,5 +1,9 @@
 package net.gsantner.memetastic.data;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -99,6 +103,43 @@ public final class CaptionDocument implements Serializable {
         checkpoint();
         boxes().remove(state.selected);
         select(-1);
+    }
+
+    public String layout() {
+        if (boxes().isEmpty()) return null;
+        JSONArray layout = new JSONArray();
+        try {
+            for (Box box : boxes()) {
+                layout.put(new JSONObject().put("x", box.x).put("y", box.y).put("font", box.font)
+                        .put("size", box.size).put("color", box.color).put("outline", box.outline).put("caps", box.caps));
+            }
+        } catch (JSONException invalidCoordinate) {
+            throw new IllegalStateException(invalidCoordinate);
+        }
+        return layout.toString();
+    }
+
+    public void loadLayout(String encoded) {
+        if (encoded == null) return;
+        State restored = new State();
+        try {
+            JSONArray layout = new JSONArray(encoded);
+            for (int i = 0; i < layout.length(); i++) {
+                JSONObject item = layout.getJSONObject(i);
+                Box box = new Box(item.getString("font"), (float) item.getDouble("y"));
+                box.x = (float) item.getDouble("x");
+                box.size = item.getInt("size");
+                if (!(box.x >= 0 && box.x <= 1 && box.y >= 0 && box.y <= 1)
+                        || box.size < MemeLibConfig.FONT_SIZES.MIN || box.size > MemeLibConfig.FONT_SIZES.MAX) return;
+                box.color = item.getInt("color");
+                box.outline = item.getInt("outline");
+                box.caps = item.getBoolean("caps");
+                restored.boxes.add(box);
+            }
+            state = restored;
+        } catch (JSONException ignored) {
+            // A damaged layout must not prevent opening the template.
+        }
     }
 
     public boolean hasText() {

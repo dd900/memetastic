@@ -211,7 +211,21 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         setHiddenMemes(newHiddenMemes.toArray(new String[newHiddenMemes.size()]));
     }
 
+    private String layoutKey(File file) { return "caption-layout:" + file.getAbsolutePath(); }
+
+    public String getLayout(File file) {
+        return getDefaultPreferences().getString(layoutKey(file), null);
+    }
+
+    public void saveLayout(File file, String layout) {
+        getDefaultPreferences().edit().putString(layoutKey(file), layout).apply();
+    }
+
     public void changeTemplatePath(File file, File target) {
+        if (file.equals(target)) return;
+        android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit().remove(layoutKey(file));
+        if (target != null) edit.putString(layoutKey(target), getLayout(file));
+        edit.apply();
         String path = file.getAbsolutePath();
         if (isFavorite(path)) {
             removeFavorite(path);

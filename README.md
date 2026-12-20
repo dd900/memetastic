@@ -28,7 +28,9 @@ Works offline. Internet access is used only when you request a template from an 
   * Gallery pictures
   * Pictures shared into the app
 * Customize meme
-  * Top & bottom caption
+  * **Add Text** for each caption. Tap to edit, drag to move, pinch to resize. Use **Select text box** for overlapping captions.
+  * Duplicate, delete, undo or redo. **Classic Layout** adds top and bottom captions without removing existing ones.
+  * **Save Template Layout** remembers positions and styling locally for a library template, never the words. Save with no boxes to clear it.
   * Font & border text color
   * Text size and capitalization
   * Font
