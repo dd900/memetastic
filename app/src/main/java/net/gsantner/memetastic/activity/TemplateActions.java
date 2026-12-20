@@ -24,7 +24,7 @@ import java.util.concurrent.*;
 import javax.net.ssl.HttpsURLConnection;
 import io.github.gsantner.memetastic.R;
 
-final class TemplateActions {
+public final class TemplateActions {
     static final int PICK = 412;
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private final MainActivity activity;
@@ -194,6 +194,43 @@ final class TemplateActions {
                 return files.add(in, name == null ? "Template" : name);
             }
         } finally { connection.disconnect(); }
+    }
+
+    public boolean isCustom(File file) { return files().isTemplate(file); }
+
+    public void manage(File file, boolean delete) {
+        if (!isCustom(file)) return;
+        int action = delete ? R.string.delete_template : R.string.rename_template;
+        AlertDialog.Builder prompt = new AlertDialog.Builder(activity).setTitle(action)
+                .setNegativeButton(android.R.string.cancel, null);
+        EditText input = new EditText(activity);
+        if (delete) {
+            prompt.setMessage(activity.getString(R.string.delete_template_confirm, file.getName()));
+        } else {
+            input.setSingleLine();
+            input.setText(file.getName().substring(0, file.getName().lastIndexOf('.')));
+            input.selectAll();
+            prompt.setView(input);
+        }
+        prompt.setPositiveButton(action, (dialog, which) -> {
+            String name = input.getText().toString();
+            WORK.execute(() -> {
+                try {
+                    TemplateFiles files = files();
+                    File target = null;
+                    if (delete) {
+                        if (!files.delete(file)) throw new IOException("Delete failed");
+                    } else {
+                        target = files.rename(file, name);
+                    }
+                    AppSettings.get().changeTemplatePath(file, target);
+                    new File(activity.getCacheDir(), file.getAbsolutePath().substring(1)).delete();
+                    new AssetUpdater.LoadAssetsThread(activity).run();
+                } catch (IOException | RuntimeException e) {
+                    activity.runOnUiThread(() -> message(R.string.template_change_failed));
+                }
+            });
+        }).show();
     }
 
     private static TemplateFiles files() {

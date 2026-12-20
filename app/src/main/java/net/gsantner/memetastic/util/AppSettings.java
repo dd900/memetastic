@@ -211,6 +211,18 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         setHiddenMemes(newHiddenMemes.toArray(new String[newHiddenMemes.size()]));
     }
 
+    public void changeTemplatePath(File file, File target) {
+        String path = file.getAbsolutePath();
+        if (isFavorite(path)) {
+            removeFavorite(path);
+            if (target != null) appendFavoriteMeme(target.getAbsolutePath());
+        }
+        if (isHidden(path)) {
+            removeHiddenMeme(path);
+            if (target != null) appendHiddenMeme(target.getAbsolutePath());
+        }
+    }
+
     public void setLastSelectedTab(int value) {
         setInt(R.string.pref_key__last_selected_tab, value);
     }

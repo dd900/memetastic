@@ -260,6 +260,8 @@ public class MainActivity extends AppCompatActivity
         super.onDestroy();
     }
 
+    public TemplateActions templateActions() { return templates; }
+
     public void updateHiddenNavOption() {
         MenuItem hiddenItem = _bottomNav.getMenu().findItem(R.id.nav_mode_hidden);
         for (String hidden : app.settings.getHiddenMemesTemplate()) {

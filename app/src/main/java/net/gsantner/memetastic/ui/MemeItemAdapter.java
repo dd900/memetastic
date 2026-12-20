@@ -200,6 +200,11 @@ public class MemeItemAdapter extends RecyclerView.Adapter<MemeItemAdapter.ViewHo
             @Override
             public boolean onMenuItemClick(MenuItem menuItem) {
                 switch (menuItem.getItemId()) {
+                    case R.id.action_rename_template:
+                    case R.id.action_delete_template:
+                        ((MainActivity) _activity).templateActions().manage(imageData.fullPath,
+                                menuItem.getItemId() == R.id.action_delete_template);
+                        return true;
                     case R.id.memeitemadapter__popup_menu__action_fav:
                         toggleFavorite(holder);
                         return true;
@@ -236,6 +241,10 @@ public class MemeItemAdapter extends RecyclerView.Adapter<MemeItemAdapter.ViewHo
                 boolean isHidden = _app.settings.isHidden(imageData.fullPath.toString());
                 boolean isFav = _app.settings.isFavorite(imageData.fullPath.toString());
                 boolean isTemplate = imageData.isTemplate;
+                boolean custom = isTemplate && _activity instanceof MainActivity &&
+                        ((MainActivity) _activity).templateActions().isCustom(imageData.fullPath);
+                itemMenu.findItem(R.id.action_rename_template).setVisible(custom);
+                itemMenu.findItem(R.id.action_delete_template).setVisible(custom);
 
                 itemMenu.findItem(R.id.memeitemadapter__popup_menu__action_hide).setVisible(isTemplate)
                         .setTitle(isHidden ? R.string.unhide : R.string.hide);
