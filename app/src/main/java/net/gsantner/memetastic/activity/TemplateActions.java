@@ -16,6 +16,7 @@ import android.widget.Toast;
 import net.gsantner.memetastic.service.AssetUpdater;
 import net.gsantner.memetastic.service.TemplateFiles;
 import net.gsantner.memetastic.util.AppSettings;
+import net.gsantner.memetastic.util.PermissionChecker;
 
 import java.io.*;
 import java.net.URL;
@@ -29,6 +30,7 @@ public final class TemplateActions {
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private final MainActivity activity;
     private ProgressDialog progress;
+    private List<Uri> pendingShare;
     private boolean destroyed;
 
     TemplateActions(MainActivity activity) { this.activity = activity; }
@@ -79,10 +81,15 @@ public final class TemplateActions {
         else importTemplates(images);
     }
 
-    void receiveShare() {
+    void permissionResult(boolean granted) {
+        if (granted && pendingShare != null) importTemplates(pendingShare);
+        pendingShare = null;
+    }
+
+    boolean receiveShare() {
         Intent intent = activity.getIntent();
         boolean single = Intent.ACTION_SEND.equals(intent.getAction());
-        if (!single && !Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) return;
+        if (!single && !Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) return false;
         activity.setIntent(new Intent(activity, MainActivity.class));
         List<Uri> images = new ArrayList<>();
         try {
@@ -94,12 +101,15 @@ public final class TemplateActions {
             if (images.isEmpty() && Build.VERSION.SDK_INT >= 16) images.addAll(contentItems(intent.getClipData()));
         } catch (RuntimeException malformed) {
             message(R.string.template_empty);
-            return;
+            return true;
         }
-        if (images.isEmpty()) { message(R.string.template_empty); return; }
+        if (images.isEmpty()) { message(R.string.template_empty); return true; }
         AlertDialog.Builder prompt = new AlertDialog.Builder(activity)
                 .setMessage(activity.getString(R.string.template_confirm, images.size()))
-                .setPositiveButton(R.string.add_template, (d, w) -> importTemplates(images))
+                .setPositiveButton(R.string.add_template, (d, w) -> {
+                    if (PermissionChecker.doIfPermissionGranted(activity)) importTemplates(images);
+                    else pendingShare = images;
+                })
                 .setNegativeButton(android.R.string.cancel, null);
         if (images.size() == 1) prompt.setNeutralButton(R.string.template_edit, (d, w) -> {
                 activity.startActivity(new Intent(activity, MemeCreateActivity.class).setAction(Intent.ACTION_SEND)
@@ -107,6 +117,7 @@ public final class TemplateActions {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         });
         prompt.show();
+        return true;
     }
 
     private void link(String text) {
@@ -237,7 +248,7 @@ public final class TemplateActions {
         return new TemplateFiles(AssetUpdater.getCustomAssetsDir(AppSettings.get()), TemplateActions::imageType);
     }
 
-    private static String imageType(File file) {
+    private static String imageType(File file) throws IOException {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), options);
@@ -248,6 +259,21 @@ public final class TemplateActions {
         else if ("image/png".equals(options.outMimeType)) extension = ".png";
         else if ("image/webp".equals(options.outMimeType)) extension = ".webp";
         else return null;
+        // BitmapFactory can return a preview even after a premature EOF.
+        try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
+            long size = input.length();
+            if (size < 12) return null;
+            if (extension.equals(".jpg")) {
+                input.seek(size - 2);
+                if (input.readUnsignedShort() != 0xffd9) return null;
+            } else if (extension.equals(".png")) {
+                input.seek(size - 12);
+                if (input.readInt() != 0 || input.readLong() != 0x49454e44ae426082L) return null;
+            } else {
+                input.seek(4);
+                if (Integer.reverseBytes(input.readInt()) != size - 8) return null;
+            }
+        }
         options.inJustDecodeBounds = false;
         options.inSampleSize = 1;
         while (Math.max(w, h) / options.inSampleSize > 512) options.inSampleSize *= 2;

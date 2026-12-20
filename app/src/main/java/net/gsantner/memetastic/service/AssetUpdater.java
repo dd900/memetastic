@@ -47,6 +47,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 
 import io.github.gsantner.memetastic.R;
@@ -278,7 +279,10 @@ public class AssetUpdater {
                 }
             }
 
-            for (MemeConfig.Image confImage : conf.getImages()) {
+            boolean custom = folder.equals(getCustomAssetsDir(_appSettings));
+            Iterator<MemeConfig.Image> records = conf.getImages().iterator();
+            while (records.hasNext()) {
+                MemeConfig.Image confImage = records.next();
                 MemeData.Image dataImage = new MemeData.Image();
                 dataImage.conf = confImage;
                 dataImage.fullPath = new File(folder, confImage.getFilename());
@@ -288,6 +292,7 @@ public class AssetUpdater {
                         dataImages.add(dataImage);
                     }
                 } else {
+                    if (custom) records.remove();
                     assetsChanged = true;
                 }
             }

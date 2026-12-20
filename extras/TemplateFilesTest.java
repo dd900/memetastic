@@ -26,6 +26,8 @@ public class TemplateFilesTest {
         }, "broken"));
         assert folder.list().length == 2;
         rejected(() -> files.rename(first, "../outside"));
+        rejected(() -> files.rename(first, "folder\u2028name"));
+        rejected(() -> files.rename(first, "nested/other\u2028name"));
         rejected(() -> files.rename(second, "photo"));
         File outside = new File(root, "outside.jpg");
         assert outside.createNewFile();

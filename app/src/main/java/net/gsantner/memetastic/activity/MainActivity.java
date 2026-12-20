@@ -245,13 +245,13 @@ public class MainActivity extends AppCompatActivity
 
         new AssetUpdater.LoadAssetsThread(this).start();
 
-        if (PermissionChecker.doIfPermissionGranted(this)) {
+        templates = new TemplateActions(this);
+        boolean sharing = templates.receiveShare();
+        if (sharing ? PermissionChecker.hasExtStoragePerm(this) : PermissionChecker.doIfPermissionGranted(this)) {
             ContextUtils.checkForAssetUpdates(this);
         }
 
         _bottomNav.setOnNavigationItemSelectedListener(this);
-        templates = new TemplateActions(this);
-        if (PermissionChecker.hasExtStoragePerm(this)) templates.receiveShare();
     }
 
     @Override
@@ -343,10 +343,9 @@ public class MainActivity extends AppCompatActivity
 
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults)) {
-            ContextUtils.checkForAssetUpdates(this);
-            templates.receiveShare();
-        }
+        boolean granted = PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults);
+        if (granted) ContextUtils.checkForAssetUpdates(this);
+        templates.permissionResult(granted);
         new AssetUpdater.LoadAssetsThread(this).start();
         selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);
     }

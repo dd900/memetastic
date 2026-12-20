@@ -3,8 +3,10 @@ package net.gsantner.memetastic.service;
 import java.io.*;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class TemplateFiles {
+    private static final Pattern INVALID_NAME = Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}/\\\\:*?\"<>|]");
     public interface ImageType { String extension(File file) throws IOException; }
     private final File folder;
     private final ImageType type;
@@ -27,8 +29,9 @@ public final class TemplateFiles {
     public File rename(File file, String name) throws IOException {
         check(file);
         name = name.trim();
-        if (name.isEmpty() || name.startsWith(".") || name.matches(".*[\\p{Cntrl}/\\\\:*?\"<>|].*")) throw new IOException("Invalid name");
+        if (name.isEmpty() || name.startsWith(".") || INVALID_NAME.matcher(name).find()) throw new IOException("Invalid name");
         File target = new File(folder, name + file.getName().substring(file.getName().lastIndexOf('.')));
+        if (!folder.getCanonicalFile().equals(target.getCanonicalFile().getParentFile())) throw new IOException("Invalid destination");
         if (target.equals(file)) return file;
         if (target.exists() || !file.renameTo(target)) throw new IOException("Cannot rename");
         return target;
@@ -59,7 +62,7 @@ public final class TemplateFiles {
             for (File entry : entries) {
                 if (isTemplate(entry) && entry.isFile() && entry.length() == stage.length() && identical(stage, entry)) return null;
             }
-            String base = name.replaceFirst("\\.[^.]*$", "").replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "_").trim();
+            String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
             if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = "Template";
             File target = new File(folder, base + extension);
             for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);
