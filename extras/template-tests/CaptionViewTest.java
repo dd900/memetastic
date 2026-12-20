@@ -45,6 +45,15 @@ public class CaptionViewTest {
         event.recycle();
     }
 
+    @Test public void slightVerticalJitterOnWideImageIsStillATap() {
+        int jitter = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop() - 1;
+        touch(0, 300, 300);
+        touch(2, 300, 300 + jitter);
+        touch(1, 300, 300 + jitter);
+        assertTrue(edit);
+        assertEquals(.5f, doc.selected().y, 0f);
+    }
+
     @Test public void dragMapsLetterboxedImageAndTapEdits() {
         doc.selected().text = "A";
         draw();

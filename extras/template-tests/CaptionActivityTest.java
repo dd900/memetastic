@@ -67,6 +67,29 @@ public class CaptionActivityTest {
         assertTrue(dir.listFiles(file -> file.getName().endsWith(".jpg") && file.length() > 0).length > 0);
     }
 
+    @Test public void separateSessionsNeverOverwriteSavedTemplates() throws Exception {
+        File dir = AssetUpdater.getCustomAssetsDir(AppSettings.get());
+        menu(R.id.action_save_as_template);
+        File[] first = dir.listFiles(file -> file.getName().endsWith(".jpg"));
+        assertEquals(1, first.length);
+        byte[] before = java.nio.file.Files.readAllBytes(first[0].toPath());
+        controller.pause().stop().destroy();
+        open();
+        assertTrue(before.length > 0);
+        menu(R.id.action_save_as_template);
+        assertEquals(2, dir.listFiles(file -> file.getName().endsWith(".jpg")).length);
+        assertArrayEquals(before, java.nio.file.Files.readAllBytes(first[0].toPath()));
+    }
+
+    @Test public void doneDismissesCaptionKeyboard() {
+        click(R.id.add_text);
+        android.view.inputmethod.InputMethodManager ime = (android.view.inputmethod.InputMethodManager)
+                activity.getSystemService(Application.INPUT_METHOD_SERVICE);
+        assertTrue(Shadow.<org.robolectric.shadows.ShadowInputMethodManager>extract(ime).isSoftInputVisible());
+        activity.settingsDone();
+        assertFalse(Shadow.<org.robolectric.shadows.ShadowInputMethodManager>extract(ime).isSoftInputVisible());
+    }
+
     @Test public void unavailableFontRendersLikeFirstPickerEntry() {
         click(R.id.add_text);
         activity._create_caption.setText("Test font");

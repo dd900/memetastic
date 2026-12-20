@@ -44,6 +44,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -205,6 +206,13 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
         typing = false;
         Box selected = captions.selected();
         int visibility = selected == null ? View.GONE : View.VISIBLE;
+        if (!edit || selected == null) {
+            InputMethodManager ime = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (ime != null && _create_caption.getWindowToken() != null) {
+                ime.hideSoftInputFromWindow(_create_caption.getWindowToken(), 0);
+            }
+            _create_caption.clearFocus();
+        }
         _editBar.setVisibility(visibility);
         findViewById(R.id.duplicate).setVisibility(visibility);
         findViewById(R.id.delete_text).setVisibility(visibility);
@@ -213,10 +221,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
         if (edit && selected != null) {
             _create_caption.requestFocus();
             _create_caption.setSelection(text.length());
-            ActivityUtils.get(this).showSoftKeyboard();
-        } else {
-            _create_caption.clearFocus();
-            ActivityUtils.get(this).hideSoftKeyboard();
+            ActivityUtils.get(this).showSoftKeyboard(_create_caption);
         }
         updateCanvas();
         invalidateOptionsMenu();
@@ -412,10 +417,16 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             case R.id.action_save_as_template: {
                 if (!_savedAsMemeTemplate) {
                     File folder = AssetUpdater.getCustomAssetsDir(AppSettings.get());
-                    String filename = String.format(Locale.getDefault(), "%s_%s.jpg", getString(R.string.app_name), AssetUpdater.FORMAT_MINUTE_FILE.format(new Date(_memeSavetime)));
-                    File fullpath = new File(folder, filename);
-                    folder.mkdirs();
-                    _savedAsMemeTemplate = ContextUtils.get().writeImageToFile(fullpath, _memeEditorElements.getImageMain().getDisplayImage());
+                    try {
+                        folder.mkdirs();
+                        File target = File.createTempFile("MemeTastic_", ".jpg", folder);
+                        _savedAsMemeTemplate = ContextUtils.get().writeImageToFile(target, _memeEditorElements.getImageMain().getDisplayImage());
+                        if (!_savedAsMemeTemplate) target.delete();
+                    } catch (IOException | SecurityException ignored) {
+                        _savedAsMemeTemplate = false;
+                    }
+                    Toast.makeText(this, _savedAsMemeTemplate ? R.string.saved : R.string.template_change_failed,
+                            Toast.LENGTH_SHORT).show();
                 }
                 return true;
             }

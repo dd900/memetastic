@@ -31,7 +31,7 @@ public class CaptionView extends AppCompatImageView {
     private final float[] point = new float[2];
     private final int slop;
     private int hit, initialSize;
-    private float downX, downY, startX, startY, span;
+    private float downX, downY, touchX, touchY, startX, startY, span;
     private boolean changed, pinching;
 
     public CaptionView(Context context, AttributeSet attrs) {
@@ -137,6 +137,8 @@ public class CaptionView extends AppCompatImageView {
             case MotionEvent.ACTION_DOWN:
                 changed = pinching = false;
                 hit = -1;
+                touchX = event.getX();
+                touchY = event.getY();
                 downX = x;
                 downY = y;
                 for (int i = Math.min(bounds.size(), document.boxes().size()) - 1; i >= 0; i--) {
@@ -166,7 +168,7 @@ public class CaptionView extends AppCompatImageView {
                         beginChange();
                         box.size = size;
                     }
-                } else if (!pinching && hit >= 0 && (changed || Math.hypot((x - downX) * getWidth(), (y - downY) * getHeight()) > slop)) {
+                } else if (!pinching && hit >= 0 && (changed || Math.hypot(event.getX() - touchX, event.getY() - touchY) > slop)) {
                     beginChange();
                     box.x = clamp(startX + x - downX, 0, 1);
                     box.y = clamp(startY + y - downY, 0, 1);
