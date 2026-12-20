@@ -169,4 +169,15 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="delete_template">Delete template</string>
     <string name="delete_template_confirm">Permanently delete %1$s from the templates folder?</string>
     <string name="template_change_failed">Could not change the template. Check the name and storage access.</string>
+    <string name="add_text">Add Text</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="delete_text">Delete</string>
+    <string name="classic_layout">Classic Layout</string>
+    <string name="select_text">Select text box</string>
+    <string name="save_layout">Save Template Layout</string>
+    <string name="layout_saved">Layout saved without caption text</string>
+    <string name="layout_removed">Saved layout cleared</string>
+    <string name="caption_canvas">Caption canvas. Tap text to edit, drag to move, pinch to resize.</string>
 </resources>

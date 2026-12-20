@@ -28,36 +28,25 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
-import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.MediaStore;
 import android.support.annotation.ColorInt;
 import android.support.annotation.NonNull;
-import android.support.design.widget.FloatingActionButton;
 import android.support.design.widget.Snackbar;
 import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AlertDialog;
 import android.support.v7.app.AppCompatActivity;
 import android.support.v7.widget.Toolbar;
-import android.text.Layout;
-import android.text.StaticLayout;
-import android.text.TextPaint;
-import android.text.TextUtils;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -69,6 +58,9 @@ import com.jaredrummler.android.colorpicker.ColorPickerDialog;
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
 
 import net.gsantner.memetastic.App;
+import net.gsantner.memetastic.data.CaptionDocument;
+import net.gsantner.memetastic.data.CaptionDocument.Box;
+import net.gsantner.memetastic.ui.CaptionView;
 import net.gsantner.memetastic.data.MemeConfig;
 import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.data.MemeEditorElements;
@@ -93,7 +85,6 @@ import butterknife.ButterKnife;
 import butterknife.OnClick;
 import butterknife.OnLongClick;
 import butterknife.OnTextChanged;
-import butterknife.OnTouch;
 import io.github.gsantner.memetastic.R;
 import other.so.AndroidBug5497Workaround;
 
@@ -112,14 +103,11 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     //########################
     //## UI Binding
     //########################
-    @BindView(R.id.fab)
-    FloatingActionButton _fab;
-
     @BindView(R.id.toolbar)
     Toolbar _toolbar;
 
     @BindView(R.id.memecreate__activity__image)
-    ImageView _imageEditView;
+    CaptionView _imageEditView;
 
     @BindView(R.id.edit_bar)
     LinearLayout _editBar;
@@ -137,14 +125,14 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     //## Members
     //#####################
     private static boolean _doubleBackToExitPressedOnce = false;
-    private Bitmap _lastBitmap = null;
+    CaptionDocument captions;
+    private boolean typing;
     private long _memeSavetime = -1;
     private File _predefinedTargetFile = null;
     private App _app;
     private MemeEditorElements _memeEditorElements;
-    private Bundle _savedInstanceState = null;
+    private Bundle waitingState;
     boolean _bottomContainerVisible = false;
-    private boolean _isBottom;
     private View _dialogView;
     private boolean _savedAsMemeTemplate = false;
 
@@ -188,53 +176,76 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                 return;
             }
             initMoarControlsContainer();
-            initCaptionButtons();
-        }
-        if (savedInstanceState != null
-                && savedInstanceState.containsKey("captionPosition")
-                && savedInstanceState.containsKey("captionEditBar")
-                && savedInstanceState.containsKey("captionText")) {
-            _isBottom = savedInstanceState.getBoolean("captionPosition");
-            _editBar.setVisibility(savedInstanceState.getBoolean("captionEditBar") ?
-                    View.VISIBLE : View.GONE);
-            _create_caption.setText(savedInstanceState.getString("captionText"));
-        }
-        try {
-            if (!ActivityUtils.get(this).isInSplitScreenMode()) {
-                _imageEditView.postDelayed(this::touchTopElement, 40);
-            }
-        } catch (Exception ignored) {
+            updateSelection(false);
+        } else {
+            waitingState = savedInstanceState;
         }
     }
-
-    private void initCaptionButtons() {
-        final ImageButton buttonTextSettings = findViewById(R.id.settings_caption);
-        final ImageButton buttonOk = findViewById(R.id.done_caption);
-        buttonTextSettings.setColorFilter(R.color.black);
-        buttonOk.setColorFilter(R.color.black);
-    }
-
 
     public boolean initMemeSettings(Bundle savedInstanceState) {
-        MemeData.Font lastUsedFont = getFont(_app.settings.getLastUsedFont());
         Bitmap bitmap = extractBitmapFromIntent(getIntent());
         if (bitmap == null) {
             finish();
             return false;
         }
-        if (savedInstanceState != null && savedInstanceState.containsKey("memeObj")) {
-            _memeEditorElements = (MemeEditorElements) savedInstanceState.getSerializable("memeObj");
-            if (_memeEditorElements == null) {
-                _memeEditorElements = new MemeEditorElements(lastUsedFont, bitmap);
-            }
-            _memeEditorElements.getImageMain().setImage(bitmap);
-            _memeEditorElements.setFontToAll(lastUsedFont);
-        } else {
-            _memeEditorElements = new MemeEditorElements(lastUsedFont, bitmap);
-        }
-        _memeEditorElements.getImageMain().setDisplayImage(_memeEditorElements.getImageMain().getImage().copy(Bitmap.Config.RGB_565, false));
-        onMemeEditorObjectChanged();
+        _memeEditorElements = savedInstanceState == null ? null : (MemeEditorElements) savedInstanceState.getSerializable("memeObj");
+        if (_memeEditorElements == null) _memeEditorElements = new MemeEditorElements();
+        captions = _memeEditorElements.captions;
+        _memeEditorElements.getImageMain().setDisplayImage(bitmap);
+        _imageEditView.bind(captions, this::updateSelection);
+        refreshBackground();
         return true;
+    }
+
+    private void updateSelection(boolean edit) {
+        typing = false;
+        Box selected = captions.selected();
+        int visibility = selected == null ? View.GONE : View.VISIBLE;
+        _editBar.setVisibility(visibility);
+        findViewById(R.id.duplicate).setVisibility(visibility);
+        findViewById(R.id.delete_text).setVisibility(visibility);
+        String text = selected == null ? "" : selected.text;
+        if (!_create_caption.getText().toString().equals(text)) _create_caption.setText(text);
+        if (edit && selected != null) {
+            _create_caption.requestFocus();
+            _create_caption.setSelection(text.length());
+            ActivityUtils.get(this).showSoftKeyboard();
+        } else {
+            _create_caption.clearFocus();
+            ActivityUtils.get(this).hideSoftKeyboard();
+        }
+        updateCanvas();
+        invalidateOptionsMenu();
+    }
+
+    private void updateCanvas() {
+        findViewById(R.id.undo).setEnabled(captions.canUndo());
+        findViewById(R.id.redo).setEnabled(captions.canRedo());
+        _imageEditView.invalidate();
+    }
+
+    @OnClick({R.id.add_text, R.id.duplicate, R.id.delete_text, R.id.undo, R.id.redo})
+    public void captionAction(View button) {
+        switch (button.getId()) {
+            case R.id.add_text: captions.add(_app.settings.getLastUsedFont()); break;
+            case R.id.duplicate: captions.duplicate(); break;
+            case R.id.delete_text: captions.delete(); break;
+            case R.id.undo: captions.undo(); break;
+            case R.id.redo: captions.redo(); break;
+        }
+        updateSelection(button.getId() == R.id.add_text);
+    }
+
+    public void selectCaption() {
+        String[] names = new String[captions.boxes().size()];
+        for (int i = 0; i < names.length; i++) {
+            String text = captions.boxes().get(i).text;
+            names[i] = (i + 1) + ". " + (text.isEmpty() ? getString(R.string.add_text) : text);
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.select_text).setItems(names, (dialog, index) -> {
+            captions.select(index);
+            updateSelection(true);
+        }).show();
     }
 
     public MemeData.Font getFont(String filepath) {
@@ -248,36 +259,8 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     @Override
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        prepareForSaving();
-        outState.putSerializable("memeObj", _memeEditorElements);
-        outState.putBoolean("captionPosition", _isBottom);
-        outState.putBoolean("captionEditBar", _editBar != null && _editBar.getVisibility() == View.VISIBLE);
-        outState.putString("captionText", _create_caption != null ? _create_caption.getText().toString() : "");
-        this._savedInstanceState = outState;
-    }
-
-    private void prepareForSaving() {
-        if (_memeEditorElements == null) {
-            return;
-        }
-        _imageEditView.setImageBitmap(null);
-        if (_lastBitmap != null && !_lastBitmap.isRecycled())
-            _lastBitmap.recycle();
-        MemeEditorElements.EditorImage imageMain = _memeEditorElements.getImageMain();
-        if (imageMain.getImage() != null && !imageMain.getImage().isRecycled())
-            imageMain.getImage().recycle();
-        if (imageMain.getDisplayImage() != null && !imageMain.getDisplayImage().isRecycled())
-            imageMain.getDisplayImage().recycle();
-        _lastBitmap = null;
-        imageMain.setDisplayImage(null);
-        imageMain.setImage(null);
-        _memeEditorElements.setFontToAll(null);
-    }
-
-    @Override
-    protected void onDestroy() {
-        prepareForSaving();
-        super.onDestroy();
+        if (_memeEditorElements != null) outState.putSerializable("memeObj", _memeEditorElements);
+        else if (waitingState != null) outState.putSerializable("memeObj", waitingState.getSerializable("memeObj"));
     }
 
     @Override
@@ -299,12 +282,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             return;
         }
 
-        if (_savedInstanceState != null) {
-            overridePendingTransition(R.anim.fadein, R.anim.fadeout);
-            if (!initMemeSettings(_savedInstanceState)) {
-                return;
-            }
-        }
+        if (_memeEditorElements == null && !isFinishing()) recreate();
     }
 
     private BroadcastReceiver _localBroadcastReceiver = new BroadcastReceiver() {
@@ -352,6 +330,8 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     // Text settings dialog
     @OnClick(R.id.settings_caption)
     public void openSettingsDialog() {
+        if (captions.selected() == null) return;
+        typing = false;
         ActivityUtils.get(this).hideSoftKeyboard();
         _dialogView = View.inflate(this, R.layout.ui__memecreate__text_settings, null);
 
@@ -399,15 +379,28 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        menu.findItem(R.id.select_text).setEnabled(captions != null && !captions.boxes().isEmpty());
+        menu.findItem(R.id.save_layout).setVisible(false);
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (captions == null) return super.onOptionsItemSelected(item);
         switch (item.getItemId()) {
+            case R.id.classic_layout:
+                captions.classic(_app.settings.getLastUsedFont());
+                updateSelection(true);
+                return true;
+            case R.id.select_text:
+                selectCaption();
+                return true;
             case R.id.action_share: {
-                recreateImage(true);
-                _app.shareBitmapToOtherApp(_lastBitmap, this);
+                _app.shareBitmapToOtherApp(_imageEditView.export(), this);
                 return true;
             }
             case R.id.action_save: {
-                recreateImage(true);
                 saveMemeToFilesystem(true);
                 return true;
             }
@@ -433,14 +426,13 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             case R.id.action_show_original_image: {
                 _fullscreenImageView.setImageBitmap(_memeEditorElements.getImageMain().getDisplayImage());
                 _fullscreenImageView.setVisibility(View.VISIBLE);
-                toggleMoarControls(true, true);
+                toggleMoarControls(true, false);
                 return true;
             }
             case R.id.action_show_edited_image: {
-                recreateImage(true);
-                _fullscreenImageView.setImageBitmap(_lastBitmap);
+                _fullscreenImageView.setImageBitmap(_imageEditView.export());
                 _fullscreenImageView.setVisibility(View.VISIBLE);
-                toggleMoarControls(true, true);
+                toggleMoarControls(true, false);
                 return true;
             }
         }
@@ -460,7 +452,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
 
         String filename = String.format(Locale.getDefault(), "%s_%s.jpg", getString(R.string.app_name), AssetUpdater.FORMAT_MINUTE_FILE.format(new Date(_memeSavetime)));
         File fullpath = _predefinedTargetFile != null ? _predefinedTargetFile : new File(folder, filename);
-        boolean wasSaved = ContextUtils.get().writeImageToFile(fullpath, _lastBitmap.copy(_lastBitmap.getConfig(), false));
+        boolean wasSaved = ContextUtils.get().writeImageToFile(fullpath, _imageEditView.export());
         if (wasSaved && showDialog) {
 
             AlertDialog.Builder dialog = new AlertDialog.Builder(this);
@@ -469,7 +461,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                     .setNegativeButton(R.string.keep_editing, null)
                     .setNeutralButton(R.string.share_meme__appspecific, new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface dialogInterface, int i) {
-                            _app.shareBitmapToOtherApp(_lastBitmap, MemeCreateActivity.this);
+                            _app.shareBitmapToOtherApp(_imageEditView.export(), MemeCreateActivity.this);
                         }
                     })
                     .setPositiveButton(R.string.close, (dialog1, which) -> finish());
@@ -497,14 +489,15 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             _bottomContainerVisible = visible;
         }
 
-        _create_caption.setVisibility(_bottomContainerVisible ? View.GONE : View.VISIBLE);
+        _editBar.setVisibility(_bottomContainerVisible || captions.selected() == null ? View.GONE : View.VISIBLE);
+        findViewById(R.id.caption_tools).setVisibility(_bottomContainerVisible ? View.GONE : View.VISIBLE);
         _toolbar.setVisibility(_bottomContainerVisible ? View.GONE : View.VISIBLE);
 
         // higher weightRatio means the conf is more wide, so below _dialogView can be higher
         // 100 is the max weight, 55 means the below _dialogView is a little more weighted
         Bitmap curImg = _memeEditorElements.getImageMain().getDisplayImage();
         int weight = (int) (55f * (1 + ((curImg.getWidth() / (float) curImg.getHeight()) / 10f)));
-        weight = weight > 100 ? 100 : weight;
+        weight = Math.min(weight, 75);
 
         // Set weights. If _bottomContainerVisible == false -> Hide them = 0 weight
         View container = findViewById(R.id.memecreate__activity__image_container);
@@ -531,94 +524,42 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                 android.R.layout.simple_list_item_1, MemeData.getFonts(),
                 false, getString(R.string.font));
         fontDropDown.setAdapter(fontAdapter);
-        fontAdapter.setSelectedFont(fontDropDown, _memeEditorElements.getCaptionTop().getFont());
-
-        textBackGroundColor.setBackgroundColor(_memeEditorElements.getCaptionTop().getTextColor());
-        textBorderColor.setBackgroundColor(_memeEditorElements.getCaptionTop().getBorderColor());
-
-        allCapsSwitch.setChecked(_memeEditorElements.getCaptionTop().isAllCaps());
-        textSize.setProgress(_memeEditorElements.getCaptionTop().getFontSize() - MemeLibConfig.FONT_SIZES.MIN);
-
-
-        //listeners
-
-        View.OnClickListener colorListeners = view1 -> {
-            switch (view1.getId()) {
-                case R.id.meme_dialog__color_picker_for_text:
-                    if (_isBottom) {
-                        showColorDialog(view1.getId(), _memeEditorElements.getCaptionBottom().getTextColor());
-                    } else {
-                        showColorDialog(view1.getId(), _memeEditorElements.getCaptionTop().getTextColor());
-                    }
-                    break;
-                case R.id.meme_dialog__color_picker_for_border:
-                    if (_isBottom) {
-                        showColorDialog(view1.getId(), _memeEditorElements.getCaptionBottom().getBorderColor());
-                    } else {
-                        showColorDialog(view1.getId(), _memeEditorElements.getCaptionTop().getBorderColor());
-                    }
-            }
-        };
-
-        textBackGroundColor.setOnClickListener(colorListeners);
-        textBorderColor.setOnClickListener(colorListeners);
-
-        //drop down
+        Box box = captions.selected();
+        fontAdapter.setSelectedFont(fontDropDown, getFont(box.font));
+        textBackGroundColor.setBackgroundColor(box.color);
+        textBorderColor.setBackgroundColor(box.outline);
+        allCapsSwitch.setChecked(box.caps);
+        textSize.setMax(MemeLibConfig.FONT_SIZES.MAX - MemeLibConfig.FONT_SIZES.MIN);
+        textSize.setProgress(box.size - MemeLibConfig.FONT_SIZES.MIN);
+        textBackGroundColor.setOnClickListener(v -> showColorDialog(v.getId(), box.color));
+        textBorderColor.setOnClickListener(v -> showColorDialog(v.getId(), box.outline));
         fontDropDown.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (_isBottom) {
-                    _memeEditorElements.getCaptionBottom().setFont((MemeData.Font)
-                            parent.getSelectedItem());
-                }
-                if (!_isBottom || _memeEditorElements.getImageMain().isTextSettingsGlobal()) {
-                    _memeEditorElements.getCaptionTop().setFont((MemeData.Font)
-                            parent.getSelectedItem());
-                }
-                _app.settings.setLastUsedFont(((MemeData.Font) parent.getSelectedItem()).fullPath.getAbsolutePath());
-                onMemeEditorObjectChanged();
+            @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
+                MemeData.Font font = fontAdapter.getItem(position);
+                if (font == null || font.equals(getFont(box.font))) return;
+                captions.checkpoint();
+                box.font = font.fullPath.getAbsolutePath();
+                _app.settings.setLastUsedFont(box.font);
+                updateCanvas();
             }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-
-            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
         });
-
-        //seekBar
         textSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (_isBottom) {
-                    _memeEditorElements.getCaptionBottom().setFontSize(progress + MemeLibConfig.FONT_SIZES.MIN);
-                }
-
-                if (!_isBottom || _memeEditorElements.getImageMain().isTextSettingsGlobal()) {
-                    _memeEditorElements.getCaptionTop().setFontSize(progress + MemeLibConfig.FONT_SIZES.MIN);
-                }
-                onMemeEditorObjectChanged();
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-
+            boolean tracking;
+            @Override public void onStartTrackingTouch(SeekBar bar) { tracking = false; }
+            @Override public void onStopTrackingTouch(SeekBar bar) { tracking = false; }
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                if (!tracking) captions.checkpoint();
+                tracking = bar.isPressed();
+                box.size = progress + MemeLibConfig.FONT_SIZES.MIN;
+                updateCanvas();
             }
         });
-
-        //switch
-        allCapsSwitch.setOnCheckedChangeListener((compoundButton, isChecked) -> {
-            if (_isBottom) {
-                _memeEditorElements.getCaptionBottom().setAllCaps(isChecked);
-            }
-            if (!_isBottom || _memeEditorElements.getImageMain().isTextSettingsGlobal()) {
-                _memeEditorElements.getCaptionTop().setAllCaps(isChecked);
-            }
-            onMemeEditorObjectChanged();
+        allCapsSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            captions.checkpoint();
+            box.caps = enabled;
+            updateCanvas();
         });
     }
 
@@ -626,12 +567,10 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
         final Button rotateButton = ButterKnife.findById(this, R.id.memecreate__moar_controls__rotate_plus_90deg);
         final SeekBar seekPaddingSize = ButterKnife.findById(this, R.id.memecreate__moar_controls__seek_padding_size);
         final ColorPanelView colorPickerPadding = ButterKnife.findById(this, R.id.memecreate__moar_controls__color_picker_for_padding);
-        final CheckBox globalTextSettingsCheckbox = findViewById(R.id.memecreate__moar_controls__global_text_settings);
 
         // Apply existing settings
         _paddingColor.setColor(_memeEditorElements.getImageMain().getPaddingColor());
         seekPaddingSize.setProgress(_memeEditorElements.getImageMain().getPadding());
-        globalTextSettingsCheckbox.setChecked(_memeEditorElements.getImageMain().isTextSettingsGlobal());
 
 
         //
@@ -639,9 +578,8 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
         //
         View.OnClickListener colorListener = v -> {
             showColorDialog(R.id.memecreate__moar_controls__color_picker_for_padding, _memeEditorElements.getImageMain().getPaddingColor());
-            onMemeEditorObjectChanged();
+            refreshBackground();
         };
-        globalTextSettingsCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> _memeEditorElements.getImageMain().setTextSettingsGlobal(isChecked));
         colorPickerPadding.setOnClickListener(colorListener);
 
         seekPaddingSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -656,12 +594,12 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 _memeEditorElements.getImageMain().setPadding(progress);
-                onMemeEditorObjectChanged();
+                refreshBackground();
             }
         });
         rotateButton.setOnClickListener(v -> {
             _memeEditorElements.getImageMain().setRotationDeg((_memeEditorElements.getImageMain().getRotationDeg() + 90) % 360);
-            onMemeEditorObjectChanged();
+            refreshBackground();
         });
     }
 
@@ -680,7 +618,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     @OnClick(R.id.memecreate__activity__fullscreen_image)
     public void onFullScreenImageClicked() {
         _fullscreenImageView.setVisibility(View.INVISIBLE);
-        recreateImage(false);
+        _fullscreenImageView.setImageDrawable(null);
         toggleMoarControls(true, false);
     }
 
@@ -693,49 +631,27 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
 
     @Override
     public void onColorSelected(int id, @ColorInt int colorInt) {
-        switch (id) {
-            case R.id.meme_dialog__color_picker_for_border: {// border color
-                if (_isBottom) {
-                    _memeEditorElements.getCaptionBottom().setBorderColor(colorInt);
-                }
-                if (!_isBottom || _memeEditorElements.getImageMain().isTextSettingsGlobal()) {
-                    _memeEditorElements.getCaptionTop().setBorderColor(colorInt);
-                }
-                View view = _dialogView.findViewById(R.id.meme_dialog__color_picker_for_border);
-                view.setBackgroundColor(colorInt);
-                break;
-            }
-            case R.id.meme_dialog__color_picker_for_text: {// text background color
-                if (_isBottom) {
-                    _memeEditorElements.getCaptionBottom().setTextColor(colorInt);
-                }
-                if (!_isBottom || _memeEditorElements.getImageMain().isTextSettingsGlobal()) {
-                    _memeEditorElements.getCaptionTop().setTextColor(colorInt);
-                }
-                View view = _dialogView.findViewById(R.id.meme_dialog__color_picker_for_text);
-                view.setBackgroundColor(colorInt);
-                break;
-            }
-            case R.id.memecreate__moar_controls__color_picker_for_padding: { // padding color
-                _memeEditorElements.getImageMain().setPaddingColor(colorInt);
-                _memeEditorElements.getImageMain().setPaddingColor(colorInt);
-                _paddingColor.setColor(colorInt);
-                break;
-            }
-            default: {
-                Log.i(TAG, "Wrong selection");
-                break;
-            }
+        if (id == R.id.memecreate__moar_controls__color_picker_for_padding) {
+            _memeEditorElements.getImageMain().setPaddingColor(colorInt);
+            _paddingColor.setColor(colorInt);
+            refreshBackground();
+            return;
         }
-        onMemeEditorObjectChanged();
-
+        Box box = captions.selected();
+        if (box == null) return;
+        captions.checkpoint();
+        if (id == R.id.meme_dialog__color_picker_for_border) box.outline = colorInt;
+        else box.color = colorInt;
+        if (_dialogView != null) _dialogView.findViewById(id).setBackgroundColor(colorInt);
+        updateCanvas();
     }
 
     @Override
     public void onDialogDismissed(int id) {
     }
 
-    public Bitmap renderMemeImageFromElements(Context c, MemeEditorElements memeEditorElements) {
+    private void refreshBackground() {
+        MemeEditorElements memeEditorElements = _memeEditorElements;
         // prepare canvas
         Bitmap bitmap = memeEditorElements.getImageMain().getDisplayImage();
 
@@ -755,119 +671,22 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             bitmap = workBmp;
         }
 
-        float scale = ContextUtils.get().getScalingFactorInPixelsForWritingOnPicture(bitmap.getWidth(), bitmap.getHeight());
-        float borderScale = scale * memeEditorElements.getCaptionTop().getFontSize() / MemeLibConfig.FONT_SIZES.DEFAULT;
-        Bitmap.Config bitmapConfig = bitmap.getConfig();
-        // set default bitmap config if none
-        if (bitmapConfig == null) {
-            bitmapConfig = Bitmap.Config.RGB_565;
-        }
-        // resource bitmaps are immutable,
-        // so we need to convert it to mutable one
-        bitmap = bitmap.copy(bitmapConfig, true);
-        Canvas canvas = new Canvas(bitmap);
-
-        // new antialiased Paint
-        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-
-        paint.setStrokeWidth(borderScale);
-
-        for (MemeEditorElements.EditorCaption caption : _memeEditorElements.getCaptions()) {
-            String textString = caption.isAllCaps() ? caption.getText().toUpperCase() : caption.getText();
-
-            if (TextUtils.isEmpty(textString)) {
-                textString = getString(R.string.tap_here_to_add_caption);
-                paint.setTextSize((int) (scale * caption.getFontSize() * 5 / 8));
-                paint.setTypeface(caption.getFont().typeFace);
-                paint.setColor(caption.getBorderColor());
-                paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            } else {
-                paint.setTextSize((int) (scale * caption.getFontSize()));
-                paint.setTypeface(caption.getFont().typeFace);
-                paint.setColor(caption.getBorderColor());
-                paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            }
-
-
-            // set text width to canvas width minus 16dp padding
-            int textWidth = canvas.getWidth() - (int) (16 * scale);
-
-            // init StaticLayout for text
-            StaticLayout textLayout = new StaticLayout(
-                    textString, paint, textWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
-
-            // get height of multiline text
-            int textHeight = textLayout.getHeight();
-
-            // get position of text in the canvas, this will depend in its internal location mode
-            MemeConfig.Point where = caption.getPositionInCanvas(
-                    bitmap.getWidth(), bitmap.getHeight(), textWidth, textHeight);
-
-            // draw text to the Canvas center
-            canvas.save();
-            canvas.translate(where.x, where.y);
-            textLayout.draw(canvas);
-
-            // new antialiased Paint
-            paint.setColor(caption.getTextColor());
-            paint.setStyle(Paint.Style.FILL);
-
-            // init StaticLayout for text
-            textLayout = new StaticLayout(
-                    textString, paint, textWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
-
-            // get height of multiline text
-            textHeight = textLayout.getHeight();
-
-            // draw text to the Canvas center
-            textLayout.draw(canvas);
-            canvas.restore();
-        }
-
-        return bitmap;
+        _imageEditView.setImageBitmap(bitmap);
     }
 
     @OnTextChanged(value = R.id.create_caption, callback = OnTextChanged.Callback.TEXT_CHANGED)
     public void onCaptionChanged(CharSequence text) {
-        if (_isBottom) {
-            _memeEditorElements.getCaptionBottom().setText(text.toString());
-        } else {
-            _memeEditorElements.getCaptionTop().setText(text.toString());
-        }
-        onMemeEditorObjectChanged();
+        if (captions == null || captions.selected() == null || captions.selected().text.contentEquals(text)) return;
+        if (!typing) captions.checkpoint();
+        typing = true;
+        captions.selected().text = text.toString();
+        updateCanvas();
     }
 
-    public void onMemeEditorObjectChanged() {
-        _imageEditView.setImageBitmap(null);
-        if (_lastBitmap != null) {
-            _lastBitmap.recycle();
-        }
-        Bitmap bmp = renderMemeImageFromElements(this, _memeEditorElements);
-        _imageEditView.setImageBitmap(bmp);
-        _lastBitmap = bmp;
-    }
-
-    // createForSaving == true will make template text elements empty
-    public void recreateImage(boolean createForSaving) {
-        if (createForSaving) {
-            for (MemeEditorElements.EditorCaption caption : _memeEditorElements.getCaptions()) {
-                if (TextUtils.isEmpty(caption.getText())) {
-                    caption.setText(" ");
-                }
-            }
-        }
-        onMemeEditorObjectChanged();
-    }
-
-    //////////////////////////////////////////////////////////////
-    ////
-    ///  Visibility etc
-    //
     @OnClick(R.id.done_caption)
     public void settingsDone() {
-        _editBar.setVisibility(View.GONE);
-        ActivityUtils.get(this).hideSoftKeyboard();
-        onMemeEditorObjectChanged();
+        captions.select(-1);
+        updateSelection(false);
     }
 
     @OnClick(R.id.memecreate__moar_controls__layout)
@@ -877,13 +696,11 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
 
     @Override
     public void onBackPressed() {
-        boolean hasTextInput = !_create_caption.getText().toString().isEmpty() ||
-                !_memeEditorElements.getCaptionBottom().getText().isEmpty() ||
-                !_memeEditorElements.getCaptionTop().getText().isEmpty();
+        if (captions == null) { finish(); return; }
+        boolean hasTextInput = captions.hasText();
 
         if (_fullscreenImageView.getVisibility() == View.VISIBLE) {
-            _fullscreenImageView.setVisibility(View.INVISIBLE);
-            toggleMoarControls(true, false);
+            onFullScreenImageClicked();
             return;
         }
 
@@ -925,41 +742,5 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                 _doubleBackToExitPressedOnce = false;
             }
         }, 2000);
-    }
-
-    public void touchTopElement() {
-        onImageTouched(_imageEditView, MotionEvent.obtain(1, 1, MotionEvent.ACTION_DOWN, 0, 0, 0));
-    }
-
-    @OnTouch(R.id.memecreate__activity__image)
-    public boolean onImageTouched(View view, MotionEvent event) {
-        if (_editBar.getVisibility() == View.VISIBLE && !_create_caption.getText().toString().isEmpty()) {
-            onMemeEditorObjectChanged();
-        }
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            float heightOfPic = view.getMeasuredHeight();
-            float heightOfEvent = event.getY();
-
-            int position = (int) (heightOfEvent / heightOfPic * 100);
-
-            _isBottom = position >= 50;
-
-            _editBar.setVisibility(View.VISIBLE);
-
-            String _areaCaption = _isBottom ?
-                    _memeEditorElements.getCaptionBottom().getText() :
-                    _memeEditorElements.getCaptionTop().getText();
-
-            _create_caption.setText(_areaCaption);
-            _create_caption.requestFocus();
-
-            ActivityUtils.get(this).showSoftKeyboard();
-
-            if (_bottomContainerVisible) {
-                toggleMoarControls(true, false);
-            }
-            return true;
-        }
-        return super.onTouchEvent(event);
     }
 }

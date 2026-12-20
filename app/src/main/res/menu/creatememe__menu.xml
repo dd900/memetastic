@@ -57,4 +57,7 @@
         android:icon="@drawable/ic_save_white_48px"
         android:title="@string/save_as_template"
         app:showAsAction="never" />
+    <item android:id="@+id/classic_layout" android:title="@string/classic_layout" app:showAsAction="never" />
+    <item android:id="@+id/select_text" android:title="@string/select_text" app:showAsAction="never" />
+    <item android:id="@+id/save_layout" android:title="@string/save_layout" app:showAsAction="never" />
 </menu>
