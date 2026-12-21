@@ -335,14 +335,13 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         setString(R.string.pref_key__save_directory, value);
     }
 
+    public File defaultSaveDirectory() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "memetastic");
+    }
+
     public File getSaveDirectory() {
         String dir = getString(R.string.pref_key__save_directory, "");
-        if (dir.isEmpty()) {
-            dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-                    , rstr(R.string.app_name).toLowerCase())
-                    .getAbsolutePath();
-        }
-        return new File(dir);
+        return dir.isEmpty() ? defaultSaveDirectory() : new File(dir);
     }
 
     public Date getLastAssetArchiveDate() throws ParseException {

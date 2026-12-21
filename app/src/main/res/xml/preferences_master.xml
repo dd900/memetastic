@@ -122,6 +122,13 @@
     </PreferenceScreen>
 
 
+    <PreferenceCategory android:title="@string/storage_settings">
+        <Preference android:key="@string/pref_key__save_directory"
+            android:title="@string/save_folder" />
+        <Preference android:key="@string/pref_key__template_directory"
+            android:title="@string/template_folder" />
+    </PreferenceCategory>
+
     <!-- Most important settings -->
     <PreferenceCategory android:title="@string/general">
         <Preference

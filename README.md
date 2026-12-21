@@ -6,7 +6,7 @@
 # MemeTastic
 <img src="/app/src/main/ic_launcher-web.png" align="left" width="100" hspace="10" vspace="10">
 <b>Simple Meme Creator</b>. Completely ad-free, and adds no watermarks.
-Memes can be created from image templates in MemeTastic pictures folder,
+Memes can be created from image templates in your template library,
 from pictures shared into the app and pictures from gallery & camera.
 Works offline. Internet access is used only when you request a template from an HTTPS URL.
 
@@ -23,12 +23,12 @@ Works offline. Internet access is used only when you request a template from an 
 ## Description
 * Ad-Free and no watermarks
 * Allows you to create memes from
-  * Templates from MemeTastic picture folder
+  * Templates from your custom templates folder
   * Camera pictures
   * Gallery pictures
   * Pictures shared into the app
 * Customize meme
-  * **Add Text** for each caption. Tap to edit, drag to move, pinch to resize. Use **Select text box** for overlapping captions.
+  * **Add Text** for each caption. Tap to edit, drag to move, pinch to resize and twist to rotate. Text settings also has a rotation slider and a 0° reset. Use **Select text box** for overlapping captions.
   * Duplicate, delete, undo or redo. **Classic Layout** adds top and bottom captions without removing existing ones.
   * **Save Template Layout** remembers positions and styling locally for a library template, never the words. Save with no boxes to clear it.
   * Font & border text color
@@ -42,7 +42,7 @@ Works offline. Internet access is used only when you request a template from an 
 
 ### Privacy<a name="privacy"></a>
 The app doesn't share any personal information with other apps or any web-server.
-Custom images can be added via camera and gallery. If the user decides to save a meme image it will be stored locally in the device public pictures folder.
+Custom images can be added via camera and gallery. If the user decides to save a meme image it will be stored locally in the selected save folder.
 
 ## Contributions
 The project is always open for contributions and accepts pull requests.
@@ -95,10 +95,12 @@ If you publish an app based on MemeTastic you MUST
 ### General
 
 #### Where are Memes saved?
-MemeTastic creates a folder »Pictures»memetastic»memes in your device storage for you. All memes will be saved to this location. The advantage is that you can view images with any other gallery or file manager app too. Also, if you uninstall MemeTastic images don't get deleted.
+Use **Settings → Storage** to choose the exact meme save folder (default `Pictures/memetastic`) and a separate custom templates folder. Browse or enter an existing writable path. **Use default** resets each independently. Changing folders changes the images shown, not their location. Use dedicated folders: all supported images in each may appear in the app.
+
+Custom templates default to private app data. **Uninstalling or clearing app data removes private templates.** On upgrade, MemeTastic copies legacy templates from the previous save root’s `templates` subfolder and both library indexes to internal storage. It removes originals only after verification. Different files with matching names stay in place. Existing exported images stay in the old `memes` subfolder; choose that folder to see them in Saved. Private indexes are separate for each folder.
 
 #### How to view created Memes?
-After creating & saving a meme you can use the built in image viewer. You can find the image viewer on MemeTastic's main screen at the "Saved" tab. There you can view all created memes. As memes ares saved to your storage Pictures folder, you can view images with any other gallery or file manager app too.
+After creating & saving a meme you can use the built in image viewer. You can find the image viewer on MemeTastic's main screen at the "Saved" tab. It shows images in your selected save folder.
 
 #### How to suggest fonts and templates for addition to MemeTastic?
 Please leave a comment here or on the [GitHub discussion](https://github.com/gsantner/memetastic/issues/126) with the respective font(s) and image(s).
@@ -117,7 +119,7 @@ When you install MemeTastic you will only find assets that are under a free lice
 #### How do I add templates?
 In **Create → ⋮ → Add template**, choose one or more files, enter a direct HTTPS image URL, or paste an image or link from the clipboard. You can also share images to MemeTastic from another app. A single shared image can still open directly in the editor.
 
-JPEG, PNG and WebP files up to 20 MiB and 32 megapixels are copied into the `templates` folder under your save directory. Byte-identical custom templates are skipped. Long-press a custom template to rename it or confirm deletion. Deleting removes the actual file in that folder, including manually added files.
+JPEG, PNG and WebP files up to 20 MiB and 32 megapixels are copied into your chosen custom templates folder. Byte-identical custom templates are skipped. Long-press a custom template to rename it or confirm deletion. Deleting removes the actual file in that folder, including manually added files.
 
 #### Does MemeTastic download templates?
 Only when you confirm a direct HTTPS image link. No automatic downloads or uploads.
@@ -134,7 +136,7 @@ See [Meme Template Sources](#meme-template-sources) section.
 MemeTastic only bundles fonts under free license or public domain. The default font for Memes is [Pressuru](https://web.archive.org/web/20140302041243/http://www.abstrkt.ru/index.php?p=freefonts). You can find the current list of bundled fonts at [GitHub](https://github.com/gsantner/memetastic/tree/master/app/src/main/assets/bundled).
 
 #### How do I add fonts?
-Just like for meme templates, MemeTastic creates a folder »Pictures»memetastic»templates in your device storage for you. Copy fonts (.ttf/.otf) to this folder and they will appear in the list of fonts in the editor.
+To use custom fonts, select a shared custom templates folder and copy .ttf or .otf files there.
 
 #### Where can I find fonts?
 You can find and identify fonts here:<br/>

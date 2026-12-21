@@ -183,4 +183,11 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="caption_degrees">%1$d°</string>
     <string name="reset_angle">Reset rotation</string>
     <string name="caption_zero">0°</string>
+    <string name="storage_settings">Storage</string>
+    <string name="save_folder">Meme save folder</string>
+    <string name="template_folder">Custom templates folder</string>
+    <string name="internal_templates">Internal app data • removed on uninstall</string>
+    <string name="folder_hint">Choose an existing folder or enter its full path. Images in it will appear in the app. Changing folders does not move files.</string>
+    <string name="reset_folder">Use default</string>
+    <string name="folder_error">Choose a different, writable folder in shared storage.</string>
 </resources>
