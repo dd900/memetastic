@@ -156,4 +156,17 @@
             android:max="30"
             android:progress="18" />
     </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/rotate" android:labelFor="@id/caption_angle" />
+        <SeekBar android:id="@+id/caption_angle" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="48dp" android:max="360" />
+        <TextView android:id="@+id/angle_value" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <Button android:id="@+id/reset_angle" android:layout_width="wrap_content"
+            android:layout_height="48dp" android:text="@string/caption_zero"
+            android:contentDescription="@string/reset_angle" />
+    </LinearLayout>
 </LinearLayout>

@@ -90,6 +90,24 @@ public class CaptionActivityTest {
         assertFalse(Shadow.<org.robolectric.shadows.ShadowInputMethodManager>extract(ime).isSoftInputVisible());
     }
 
+    @Test public void rotationSliderResetAndOldLayout() throws Exception {
+        click(R.id.add_text);
+        activity.openSettingsDialog();
+        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        android.widget.SeekBar angle = dialog.findViewById(R.id.caption_angle);
+        angle.setProgress(225);
+        assertEquals(45, activity.captions.selected().rotation);
+        dialog.findViewById(R.id.reset_angle).performClick();
+        assertEquals(0, activity.captions.selected().rotation);
+        activity.captions.undo();
+        activity.captions.duplicate();
+        assertEquals(45, activity.captions.selected().rotation);
+        org.json.JSONArray old = new org.json.JSONArray(activity.captions.layout());
+        old.getJSONObject(0).remove("rotation");
+        activity.captions.loadLayout(old.toString());
+        assertEquals(0, activity.captions.boxes().get(0).rotation);
+    }
+
     @Test public void unavailableFontRendersLikeFirstPickerEntry() {
         click(R.id.add_text);
         activity._create_caption.setText("Test font");
@@ -145,6 +163,7 @@ public class CaptionActivityTest {
     @Test public void layoutFollowsRenameAndDeletionButNeverRestoresWords() throws Exception {
         click(R.id.add_text);
         activity._create_caption.setText("private caption");
+        activity.captions.selected().rotation = -35;
         activity.captions.selected().x = .25f;
         activity.captions.selected().font = "custom.ttf";
         activity.onColorSelected(R.id.meme_dialog__color_picker_for_text, Color.RED);
@@ -161,6 +180,7 @@ public class CaptionActivityTest {
         open();
         assertFalse(activity.captions.hasText());
         assertEquals(1, activity.captions.boxes().size());
+        assertEquals(-35, activity.captions.boxes().get(0).rotation);
         assertEquals(.25f, activity.captions.boxes().get(0).x, .001f);
         assertEquals("custom.ttf", activity.captions.boxes().get(0).font);
         assertEquals(Color.RED, activity.captions.boxes().get(0).color);

@@ -30,7 +30,8 @@ public class CaptionView extends AppCompatImageView {
     private final Matrix inverse = new Matrix();
     private final float[] point = new float[2];
     private final int slop;
-    private int hit, initialSize;
+    private int hit, initialSize, initialRotation;
+    private double initialAngle;
     private float downX, downY, touchX, touchY, startX, startY, span;
     private boolean changed, pinching;
 
@@ -85,8 +86,14 @@ public class CaptionView extends AppCompatImageView {
             for (int line = 0; line < layout.getLineCount(); line++) longest = Math.max(longest, layout.getLineWidth(line));
             float halfW = Math.min(width / 2f, longest / 2 + edge * 2);
             float halfH = Math.min(height / 2f, layout.getHeight() / 2f + edge);
-            float cx = clamp(box.x * width, halfW, width - halfW);
-            float cy = clamp(box.y * height, halfH, height - halfH);
+            double radians = Math.toRadians(box.rotation);
+            double cos = Math.abs(Math.cos(radians)), sin = Math.abs(Math.sin(radians));
+            float dx = Math.min(width / 2f, (float) (halfW * cos + halfH * sin));
+            float dy = Math.min(height / 2f, (float) (halfH * cos + halfW * sin));
+            float cx = clamp(box.x * width, dx, width - dx);
+            float cy = clamp(box.y * height, dy, height - dy);
+            canvas.save();
+            canvas.rotate(box.rotation, cx, cy);
             canvas.save();
             canvas.translate(cx - wrap / 2f, cy - layout.getHeight() / 2f);
             paint.setStyle(Paint.Style.FILL_AND_STROKE);
@@ -108,11 +115,16 @@ public class CaptionView extends AppCompatImageView {
                     canvas.drawRect(rect, paint);
                 }
             }
+            canvas.restore();
         }
     }
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(value, max));
+    }
+
+    private double angle(MotionEvent event) {
+        return Math.toDegrees(Math.atan2(event.getY(1) - event.getY(), event.getX(1) - event.getX()));
     }
 
     private float distance(MotionEvent event) {
@@ -143,7 +155,11 @@ public class CaptionView extends AppCompatImageView {
                 downY = y;
                 for (int i = Math.min(bounds.size(), document.boxes().size()) - 1; i >= 0; i--) {
                     RectF area = bounds.get(i);
-                    if (!area.contains(x * width, y * height)) continue;
+                    inverse.setRotate(-document.boxes().get(i).rotation, area.centerX(), area.centerY());
+                    point[0] = x * width;
+                    point[1] = y * height;
+                    inverse.mapPoints(point);
+                    if (!area.contains(point[0], point[1])) continue;
                     hit = i;
                     startX = area.centerX() / width;
                     startY = area.centerY() / height;
@@ -157,6 +173,8 @@ public class CaptionView extends AppCompatImageView {
                     pinching = true;
                     span = Math.max(1, distance(event));
                     initialSize = document.selected().size;
+                    initialAngle = angle(event);
+                    initialRotation = document.selected().rotation;
                 }
                 break;
             case MotionEvent.ACTION_MOVE:
@@ -164,9 +182,13 @@ public class CaptionView extends AppCompatImageView {
                 if (box == null) break;
                 if (pinching && event.getPointerCount() == 2) {
                     int size = Math.round(clamp(initialSize * distance(event) / span, FONT_SIZES.MIN, FONT_SIZES.MAX));
-                    if (size != box.size) {
+                    int rotation = initialRotation + (int) Math.round(angle(event) - initialAngle);
+                    if (rotation > 180) rotation -= 360;
+                    if (rotation < -180) rotation += 360;
+                    if (size != box.size || rotation != box.rotation) {
                         beginChange();
                         box.size = size;
+                        box.rotation = rotation;
                     }
                 } else if (!pinching && hit >= 0 && (changed || Math.hypot(event.getX() - touchX, event.getY() - touchY) > slop)) {
                     beginChange();

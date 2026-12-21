@@ -88,6 +88,27 @@ public class CaptionViewTest {
         assertEquals("Text", doc.selected().text);
     }
 
+    @Test public void twistAndPinch() {
+        doc.selected().text = "TEST";
+        draw();
+        Bitmap before = view.export();
+        touch(0, 300, 300);
+        two(MotionEvent.ACTION_POINTER_DOWN | 256, 80);
+        two(MotionEvent.ACTION_MOVE, -80);
+        assertEquals(90, doc.selected().rotation);
+        assertFalse(before.sameAs(view.export()));
+        two(MotionEvent.ACTION_MOVE, -120);
+        two(MotionEvent.ACTION_POINTER_UP | 256, -120);
+        touch(1, 300, 300);
+        draw();
+        touch(0, 300, 360);
+        touch(1, 300, 360);
+        assertTrue(edit);
+        assertEquals(21, doc.selected().size);
+        doc.undo();
+        assertTrue(before.sameAs(view.export()));
+    }
+
     @Test public void pinchIsOneUndo() {
         touch(0, 300, 300);
         two(MotionEvent.ACTION_POINTER_DOWN | 256, 80);
@@ -103,7 +124,8 @@ public class CaptionViewTest {
     private void two(int action, int span) {
         MotionEvent.PointerCoords a = new MotionEvent.PointerCoords(), b = new MotionEvent.PointerCoords();
         a.x = a.y = b.y = 300;
-        b.x = 300 + span;
+        b.x = 300 + Math.max(0, span);
+        b.y = 300 - Math.min(0, span);
         MotionEvent event = MotionEvent.obtain(10, 30, action, 2, new int[]{0, 1},
                 new MotionEvent.PointerCoords[]{a, b}, 0, 1, 1, 0, 0, 0, 0);
         view.onTouchEvent(event);

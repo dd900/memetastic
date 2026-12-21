@@ -560,18 +560,30 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
             }
             @Override public void onNothingSelected(AdapterView<?> parent) { }
         });
-        textSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        SeekBar angle = view.findViewById(R.id.caption_angle);
+        android.widget.TextView degrees = view.findViewById(R.id.angle_value);
+        degrees.setText(getString(R.string.caption_degrees, box.rotation));
+        angle.setProgress(180 + box.rotation);
+        view.findViewById(R.id.reset_angle).setOnClickListener(v -> angle.setProgress(180));
+        SeekBar.OnSeekBarChangeListener slider = new SeekBar.OnSeekBarChangeListener() {
             boolean tracking;
             @Override public void onStartTrackingTouch(SeekBar bar) { tracking = false; }
             @Override public void onStopTrackingTouch(SeekBar bar) { tracking = false; }
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
+                if (!fromUser && bar != angle) return;
                 if (!tracking) captions.checkpoint();
                 tracking = bar.isPressed();
-                box.size = progress + MemeLibConfig.FONT_SIZES.MIN;
+                if (bar == angle) {
+                    box.rotation = progress - 180;
+                    degrees.setText(getString(R.string.caption_degrees, box.rotation));
+                } else {
+                    box.size = progress + MemeLibConfig.FONT_SIZES.MIN;
+                }
                 updateCanvas();
             }
-        });
+        };
+        textSize.setOnSeekBarChangeListener(slider);
+        angle.setOnSeekBarChangeListener(slider);
         allCapsSwitch.setOnCheckedChangeListener((button, enabled) -> {
             captions.checkpoint();
             box.caps = enabled;

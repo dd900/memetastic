@@ -13,6 +13,7 @@ public final class CaptionDocument implements Serializable {
     public static final class Box implements Serializable {
         public String text = "", font;
         public float x = .5f, y;
+        public int rotation;
         public int size = MemeLibConfig.FONT_SIZES.DEFAULT;
         public int color = MemeLibConfig.MEME_COLORS.DEFAULT_TEXT;
         public int outline = MemeLibConfig.MEME_COLORS.DEFAULT_BORDER;
@@ -27,6 +28,7 @@ public final class CaptionDocument implements Serializable {
             this(source.font, source.y);
             x = source.x;
             text = source.text;
+            rotation = source.rotation;
             size = source.size;
             color = source.color;
             outline = source.outline;
@@ -111,7 +113,7 @@ public final class CaptionDocument implements Serializable {
         try {
             for (Box box : boxes()) {
                 layout.put(new JSONObject().put("x", box.x).put("y", box.y).put("font", box.font)
-                        .put("size", box.size).put("color", box.color).put("outline", box.outline).put("caps", box.caps));
+                        .put("rotation", box.rotation).put("size", box.size).put("color", box.color).put("outline", box.outline).put("caps", box.caps));
             }
         } catch (JSONException invalidCoordinate) {
             throw new IllegalStateException(invalidCoordinate);
@@ -128,6 +130,7 @@ public final class CaptionDocument implements Serializable {
                 JSONObject item = layout.getJSONObject(i);
                 Box box = new Box(item.getString("font"), (float) item.getDouble("y"));
                 box.x = (float) item.getDouble("x");
+                box.rotation = item.optInt("rotation", 0);
                 box.size = item.getInt("size");
                 if (!(box.x >= 0 && box.x <= 1 && box.y >= 0 && box.y <= 1)
                         || box.size < MemeLibConfig.FONT_SIZES.MIN || box.size > MemeLibConfig.FONT_SIZES.MAX) return;

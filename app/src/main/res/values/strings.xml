@@ -180,4 +180,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="layout_saved">Layout saved without caption text</string>
     <string name="layout_removed">Saved layout cleared</string>
     <string name="caption_canvas">Caption canvas. Tap text to edit, drag to move, pinch to resize.</string>
+    <string name="caption_degrees">%1$d°</string>
+    <string name="reset_angle">Reset rotation</string>
+    <string name="caption_zero">0°</string>
 </resources>
