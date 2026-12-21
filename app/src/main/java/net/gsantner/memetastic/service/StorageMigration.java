@@ -25,6 +25,8 @@ import android.util.Log;
 import net.gsantner.memetastic.util.AppSettings;
 
 import java.io.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -55,23 +57,33 @@ final class StorageMigration {
                     if (files == null) return;
                     TemplateFiles library = new TemplateFiles(templates, null);
                     for (File file : files) {
-                        if (file.isFile() && direct(file) && library.isTemplate(file)) pending.add(file.getName());
+                        if (file.isFile() && direct(file) && library.isTemplate(file)) {
+                            pending.add(fingerprint(file) + ":" + file.getName());
+                        }
                     }
                 }
                 for (File dir : new File[]{templates, memes}) {
                     File index = new File(dir, AssetUpdater.MEMETASTIC_CONFIG_FILE);
-                    if (index.isFile() && direct(index)) pending.add(dir.getName() + "/" + index.getName());
+                    if (index.isFile() && direct(index)) pending.add(fingerprint(index) + ":" + dir.getName() + "/" + index.getName());
                 }
                 if (!prefs.edit().putStringSet(PENDING, new HashSet<>(pending)).commit()) return;
             }
             Set<String> remaining = new HashSet<>(pending);
-            for (String name : pending) {
+            for (String entry : pending) {
+                int split = entry.indexOf(':');
+                if (split < 0) continue;
+                String expected = entry.substring(0, split);
+                String name = entry.substring(split + 1);
                 boolean index = name.contains("/");
+                if (index && !name.equals("memes/" + AssetUpdater.MEMETASTIC_CONFIG_FILE)
+                        && !name.equals("templates/" + AssetUpdater.MEMETASTIC_CONFIG_FILE)) continue;
                 File source = new File(index ? root : templates, name);
                 File target = index ? AssetUpdater.index(settings, name.startsWith("memes/") ? memes : settings.defaultTemplates(),
                         !name.startsWith("memes/")) : new File(settings.defaultTemplates(), name);
                 try {
-                    if (!source.exists() || transfer(settings, source, target, index)) remaining.remove(name);
+                    synchronized (TemplateFiles.class) {
+                        if (!source.exists() || transfer(settings, source, target, index, expected)) remaining.remove(entry);
+                    }
                 } catch (IOException | SecurityException failure) {
                     Log.w("MemeTastic", "Keeping original after failed transfer", failure);
                 }
@@ -89,8 +101,25 @@ final class StorageMigration {
         return file.getCanonicalFile().equals(new File(file.getParentFile().getCanonicalFile(), file.getName()));
     }
 
-    private static boolean transfer(AppSettings settings, File source, File target, boolean index) throws IOException {
+    private static String fingerprint(File file) throws IOException {
+        try (InputStream in = new FileInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[16384];
+            int count;
+            while ((count = in.read(buffer)) != -1) digest.update(buffer, 0, count);
+            return android.util.Base64.encodeToString(digest.digest(), android.util.Base64.NO_WRAP);
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IOException(unavailable);
+        }
+    }
+
+    private static boolean transfer(AppSettings settings, File source, File target, boolean index, String expected) throws IOException {
         if (!source.isFile() || !direct(source) || source.getCanonicalFile().equals(target.getCanonicalFile())) return false;
+        if (!expected.equals(fingerprint(source))) return true; // Replacement is outside the original migration.
+        if (!index) {
+            String old = settings.getLayout(source), current = settings.getLayout(target);
+            if (old != null && current != null && !old.equals(current)) return false;
+        }
         File folder = target.getParentFile();
         if (!folder.isDirectory() && !folder.mkdirs()) return false;
         if (!target.exists()) {
@@ -102,12 +131,12 @@ final class StorageMigration {
                     while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
                     out.getFD().sync();
                 }
-                if (!TemplateFiles.identical(source, stage) || target.exists() || !stage.renameTo(target)) return false;
+                if (!expected.equals(fingerprint(stage)) || target.exists() || !stage.renameTo(target)) return false;
             } finally {
                 stage.delete();
             }
         }
-        if (!target.isFile() || !TemplateFiles.identical(source, target)) return false;
+        if (!target.isFile() || !expected.equals(fingerprint(target)) || !TemplateFiles.identical(source, target)) return false;
         if (!index && !settings.changeTemplatePath(source, target)) return false;
         return direct(source) && TemplateFiles.identical(source, target) && source.delete();
     }

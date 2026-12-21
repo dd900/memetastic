@@ -20,11 +20,13 @@ import static org.junit.Assert.*;
 public class StorageSettingsTest {
     @Rule public TemporaryFolder storage = new TemporaryFolder();
     private SettingsActivity.SettingsFragmentMaster screen;
+    private org.robolectric.android.controller.ActivityController<SettingsActivity> controller;
     private final String save = "pref_key__save_directory", templates = "pref_key__template_directory";
 
     @Before public void setup() {
         Shadow.<ShadowApplication>extract(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+        controller = Robolectric.buildActivity(SettingsActivity.class).setup();
+        SettingsActivity activity = controller.get();
         activity.getSupportFragmentManager().executePendingTransactions();
         screen = (SettingsActivity.SettingsFragmentMaster) activity.getSupportFragmentManager().findFragmentByTag("SettingsFragmentMaster");
     }
@@ -44,6 +46,12 @@ public class StorageSettingsTest {
             Thread.sleep(10);
             ShadowLooper.runUiThreadTasks();
         }
+    }
+
+    @Test public void refreshSurvivesRotation() throws Exception {
+        choose(open(save), storage.newFolder("changed"));
+        controller.recreate();
+        assertEquals(SettingsActivity.RESULT.CHANGE_RESTART, SettingsActivity.activityRetVal);
     }
 
     @Test public void selectAndResetIndependently() throws Exception {

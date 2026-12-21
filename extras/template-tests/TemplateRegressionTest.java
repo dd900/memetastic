@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.support.v7.app.AlertDialog;
 
 import net.gsantner.memetastic.service.AssetUpdater;
+import net.gsantner.memetastic.service.TemplateFiles;
 import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.util.AppSettings;
 
@@ -160,6 +161,59 @@ public class TemplateRegressionTest {
         Files.write(unrelated.toPath(), new byte[]{1});
         new AssetUpdater.LoadAssetsThread(app).run();
         assertTrue(unrelated.exists());
+    }
+
+    @Test public void retryLeavesReplacementAlone() throws Exception {
+        File source = new File(storage.newFolder("templates"), "cat.png");
+        templates.mkdirs();
+        File dest = new File(templates, source.getName());
+        Files.write(source.toPath(), new byte[]{1});
+        Files.write(dest.toPath(), new byte[]{2});
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(source.exists());
+        long stamp = source.lastModified();
+        Files.write(source.toPath(), new byte[]{3});
+        assertTrue(source.setLastModified(stamp));
+        assertTrue(dest.delete());
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(source.exists());
+        assertFalse(dest.exists());
+    }
+
+    @Test public void identicalImagesKeepIndependentLayouts() throws Exception {
+        File source = new File(storage.newFolder("templates"), "cat.png");
+        templates.mkdirs();
+        File dest = new File(templates, source.getName());
+        Files.write(source.toPath(), new byte[]{1});
+        Files.copy(source.toPath(), dest.toPath());
+        AppSettings settings = AppSettings.get();
+        settings.saveLayout(source, "old");
+        settings.saveLayout(dest, "new");
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertEquals("new", settings.getLayout(dest));
+        assertEquals("old", settings.getLayout(source));
+        assertTrue(source.exists());
+    }
+
+    @Test public void concurrentRenameCannotOverwriteMigration() throws Exception {
+        File old = new File(storage.newFolder("templates"), "cat.png");
+        Files.write(old.toPath(), new byte[]{1});
+        templates.mkdirs();
+        File dest = new File(templates, "cat.png");
+        Thread load = new Thread(() -> new AssetUpdater.LoadAssetsThread(app).run());
+        File incoming = new File(templates, "incoming.png") {
+            @Override public boolean renameTo(File target) {
+                load.start();
+                try { load.join(500); } catch (InterruptedException ex) { throw new AssertionError(ex); }
+                return super.renameTo(target);
+            }
+        };
+        Files.write(incoming.toPath(), new byte[]{2});
+        new TemplateFiles(templates, null).rename(incoming, "cat");
+        load.join(5000);
+        assertFalse(load.isAlive());
+        assertArrayEquals(new byte[]{2}, Files.readAllBytes(dest.toPath()));
+        assertTrue(old.exists());
     }
 
     @Test public void conflictAndSymlinkAreNotDeleted() throws Exception {

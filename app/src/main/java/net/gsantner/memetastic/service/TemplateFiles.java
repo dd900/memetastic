@@ -33,7 +33,9 @@ public final class TemplateFiles {
         File target = new File(folder, name + file.getName().substring(file.getName().lastIndexOf('.')));
         if (!folder.getCanonicalFile().equals(target.getCanonicalFile().getParentFile())) throw new IOException("Invalid destination");
         if (target.equals(file)) return file;
-        if (target.exists() || !file.renameTo(target)) throw new IOException("Cannot rename");
+        synchronized (TemplateFiles.class) {
+            if (target.exists() || !file.renameTo(target)) throw new IOException("Cannot rename");
+        }
         return target;
     }
 
@@ -64,11 +66,13 @@ public final class TemplateFiles {
             }
             String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
             if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = "Template";
-            File target = new File(folder, base + extension);
-            for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);
-            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-            if (!stage.renameTo(target)) throw new IOException("Cannot save template");
-            return target;
+            synchronized (TemplateFiles.class) {
+                File target = new File(folder, base + extension);
+                for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                if (!stage.renameTo(target)) throw new IOException("Cannot save template");
+                return target;
+            }
         } finally {
             stage.delete();
         }

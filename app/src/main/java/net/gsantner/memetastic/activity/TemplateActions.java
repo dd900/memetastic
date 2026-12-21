@@ -228,13 +228,15 @@ public final class TemplateActions {
             WORK.execute(() -> {
                 try {
                     TemplateFiles files = files();
-                    File target = null;
-                    if (delete) {
-                        if (!files.delete(file)) throw new IOException("Delete failed");
-                    } else {
-                        target = files.rename(file, name);
+                    synchronized (TemplateFiles.class) {
+                        File target = null;
+                        if (delete) {
+                            if (!files.delete(file)) throw new IOException("Delete failed");
+                        } else {
+                            target = files.rename(file, name);
+                        }
+                        AppSettings.get().changeTemplatePath(file, target);
                     }
-                    AppSettings.get().changeTemplatePath(file, target);
                     new File(activity.getCacheDir(), file.getAbsolutePath().substring(1)).delete();
                     new AssetUpdater.LoadAssetsThread(activity).run();
                 } catch (IOException | RuntimeException e) {

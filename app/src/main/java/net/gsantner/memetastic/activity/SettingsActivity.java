@@ -85,8 +85,13 @@ public class SettingsActivity extends AppCompatActivity {
                 SettingsActivity.this.onBackPressed();
             }
         });
-        activityRetVal = RESULT.NOCHANGE;
+        activityRetVal = b == null ? RESULT.NOCHANGE : b.getInt("settingsResult", RESULT.NOCHANGE);
         showFragment(SettingsFragmentMaster.TAG, false);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("settingsResult", activityRetVal);
+        super.onSaveInstanceState(state);
     }
 
     @Override
