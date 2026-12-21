@@ -107,7 +107,7 @@ public final class TemplateActions {
         AlertDialog.Builder prompt = new AlertDialog.Builder(activity)
                 .setMessage(activity.getString(R.string.template_confirm, images.size()))
                 .setPositiveButton(R.string.add_template, (d, w) -> {
-                    if (PermissionChecker.doIfPermissionGranted(activity)) importTemplates(images);
+                    if (AppSettings.get().privateTemplates() || PermissionChecker.doIfPermissionGranted(activity)) importTemplates(images);
                     else pendingShare = images;
                 })
                 .setNegativeButton(android.R.string.cancel, null);

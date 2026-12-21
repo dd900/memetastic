@@ -26,7 +26,6 @@ import android.view.View;
 
 import net.gsantner.memetastic.App;
 import net.gsantner.memetastic.service.AssetUpdater;
-import net.gsantner.memetastic.service.MigrationThread;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -43,7 +42,6 @@ public class ContextUtils extends net.gsantner.opoc.util.ContextUtils {
     }
 
     public static void checkForAssetUpdates(Context context) {
-        new MigrationThread(context).start();
         Date sevenDaysAgo = new Date(System.currentTimeMillis() - 7 * 1000 * 60 * 60 * 24);
         if (AppSettings.get().getLastAssetArchiveCheckDate().before(sevenDaysAgo)) {
             new AssetUpdater.UpdateThread(context, false).start();

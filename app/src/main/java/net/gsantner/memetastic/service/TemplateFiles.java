@@ -74,7 +74,8 @@ public final class TemplateFiles {
         }
     }
 
-    private static boolean identical(File a, File b) throws IOException {
+    static boolean identical(File a, File b) throws IOException {
+        if (a.length() != b.length()) return false;
         try (DataInputStream left = new DataInputStream(new FileInputStream(a));
              DataInputStream right = new DataInputStream(new FileInputStream(b))) {
             byte[] x = new byte[16384], y = new byte[16384];
@@ -84,7 +85,7 @@ public final class TemplateFiles {
                 right.readFully(y, 0, count);
                 if (!Arrays.equals(x, y)) return false;
             }
-            return true;
+            return left.read() == -1 && right.read() == -1;
         }
     }
 }

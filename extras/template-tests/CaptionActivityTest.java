@@ -39,7 +39,9 @@ public class CaptionActivityTest {
         Application app = RuntimeEnvironment.getApplication();
         Shadow.<ShadowApplication>extract(app).grantPermissions(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
         AppSettings.get().setSaveDirectory(storage.getRoot().getPath());
-        template = new File(storage.newFolder("templates"), "test.png");
+        File folder = AssetUpdater.getCustomAssetsDir(AppSettings.get());
+        folder.mkdirs();
+        template = new File(folder, "test.png");
         try (FileOutputStream out = new FileOutputStream(template)) {
             Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, out);
         }

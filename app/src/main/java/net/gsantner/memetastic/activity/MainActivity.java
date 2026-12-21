@@ -366,7 +366,7 @@ public class MainActivity extends AppCompatActivity
 
         switch (item.getItemId()) {
             case R.id.action_add_template:
-                if (PermissionChecker.doIfPermissionGranted(this)) templates.choose();
+                if (AppSettings.get().privateTemplates() || PermissionChecker.doIfPermissionGranted(this)) templates.choose();
                 return true;
             case R.id.action_picture_from_gallery: {
                 if (PermissionChecker.doIfPermissionGranted(this)) {

@@ -89,7 +89,7 @@ public class CaptionViewTest {
     }
 
     @Test public void twistAndPinch() {
-        doc.selected().text = "TEST";
+        doc.selected().text = "WIDE TEXT";
         draw();
         Bitmap before = view.export();
         touch(0, 300, 300);
@@ -101,8 +101,14 @@ public class CaptionViewTest {
         two(MotionEvent.ACTION_POINTER_UP | 256, -120);
         touch(1, 300, 300);
         draw();
-        touch(0, 300, 360);
-        touch(1, 300, 360);
+        // Pick a painted point beyond the unrotated line, independent of the active font.
+        Bitmap rotated = view.export();
+        int y = 399;
+        while (y > 250 && rotated.getPixel(400, y) == image.getPixel(400, y)) y--;
+        assertTrue(y > 250);
+        int tapY = 150 + Math.round(y * .75f);
+        touch(0, 300, tapY);
+        touch(1, 300, tapY);
         assertTrue(edit);
         assertEquals(21, doc.selected().size);
         doc.undo();

@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.support.v7.app.AlertDialog;
 
 import net.gsantner.memetastic.service.AssetUpdater;
+import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.util.AppSettings;
 
 import org.junit.Before;
@@ -85,11 +86,103 @@ public class TemplateRegressionTest {
         assertEquals(image, edit.getParcelableExtra(Intent.EXTRA_STREAM));
     }
 
+    private static final String INDEX = "+0A_memetastic.conf.json";
+
+    @Test public void exactSaveAndPrivateTemplates() throws Exception {
+        assertEquals(storage.getRoot(), AssetUpdater.getMemesDir(AppSettings.get()));
+        assertEquals(new File(app.getFilesDir(), "templates"), templates);
+        Files.write(storage.newFile("mine.png").toPath(), new byte[]{4});
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertFalse(new File(storage.getRoot(), INDEX).exists());
+        assertEquals(1, MemeData.getCreatedMemes().size());
+        AppSettings.get().setSaveDirectory(storage.newFolder("other").getPath());
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(MemeData.getCreatedMemes().isEmpty());
+        assertEquals(templates, AssetUpdater.getCustomAssetsDir(AppSettings.get()));
+    }
+
+    @Test public void verifiedMigrationRetriesOriginalRootOnly() throws Exception {
+        AppSettings settings = AppSettings.get();
+        File old = storage.newFolder("templates"), memes = storage.newFolder("memes");
+        File source = new File(old, "cat.png"), exported = new File(memes, "keep.jpg");
+        byte[] bytes = {1,2,3};
+        Files.write(source.toPath(), bytes);
+        Files.write(exported.toPath(), bytes);
+        byte[] index = "{\"images\":[],\"fonts\":[]}".getBytes("UTF-8");
+        for (File dir : new File[]{old, memes}) Files.write(new File(dir, INDEX).toPath(), index);
+        settings.toggleFavorite(source.getPath());
+        settings.toggleHiddenMeme(source.getPath());
+        settings.saveLayout(source, "layout");
+        permissions.denyPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(source.exists());
+        File other = storage.newFolder("other");
+        settings.setSaveDirectory(other.getPath());
+        permissions.grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        new AssetUpdater.LoadAssetsThread(app).run();
+        File dest = new File(templates, "cat.png");
+        assertFalse(source.exists());
+        assertArrayEquals(bytes, Files.readAllBytes(dest.toPath()));
+        assertTrue(settings.isFavorite(dest.getPath()));
+        assertTrue(settings.isHidden(dest.getPath()));
+        assertEquals("layout", settings.getLayout(dest));
+        assertArrayEquals(bytes, Files.readAllBytes(exported.toPath()));
+        for (File dir : new File[]{old, memes, templates}) assertFalse(new File(dir, INDEX).exists());
+        assertArrayEquals(index, Files.readAllBytes(AssetUpdater.index(settings, memes, false).toPath()));
+        Files.write(source.toPath(), bytes);
+        permissions.denyPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertNotNull(MemeData.findImage(dest));
+        permissions.grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(source.exists());
+    }
+
+    @Test public void privateIndexForExternalTemplates() throws Exception {
+        File external = storage.newFolder("external");
+        AppSettings settings = AppSettings.get();
+        settings.getDefaultPreferences().edit().putString("pref_key__template_directory", external.getPath()).commit();
+        File picture = new File(external, "item.png");
+        Files.write(picture.toPath(), new byte[]{1});
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertNotNull(MemeData.findImage(picture));
+        assertFalse(new File(external, INDEX).exists());
+        assertTrue(AssetUpdater.index(settings, external, true).isFile());
+        assertFalse(AssetUpdater.index(settings, external, false).exists());
+    }
+
+    @Test public void freshInstallDoesNotClaimPreexistingPictures() throws Exception {
+        AppSettings settings = AppSettings.get();
+        settings.getDefaultPreferences().edit().remove("pref_key__save_directory").commit();
+        File folder = new File(settings.getSaveDirectory(), "templates");
+        folder.mkdirs();
+        File unrelated = new File(folder, "other.jpg");
+        Files.write(unrelated.toPath(), new byte[]{1});
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(unrelated.exists());
+    }
+
+    @Test public void conflictAndSymlinkAreNotDeleted() throws Exception {
+        File old = storage.newFolder("templates");
+        File source = new File(old, "same.png"), target = new File(app.getFilesDir(), "templates/same.png");
+        target.getParentFile().mkdirs();
+        Files.write(source.toPath(), new byte[]{1});
+        Files.write(target.toPath(), new byte[]{2});
+        File link = new File(old, "link.png");
+        Files.createSymbolicLink(link.toPath(), source.toPath());
+        new AssetUpdater.LoadAssetsThread(app).run();
+        assertTrue(link.exists());
+        assertArrayEquals(new byte[]{1}, Files.readAllBytes(source.toPath()));
+        assertArrayEquals(new byte[]{2}, Files.readAllBytes(target.toPath()));
+        assertFalse(new File(target.getParent(), "link.png").exists());
+    }
+
     @Test public void missingCustomImageIsRemovedFromIndex() throws Exception {
         assertTrue(templates.mkdirs());
         File old = new File(templates, "Gone.png");
         assertTrue(old.createNewFile());
-        File index = new File(templates, "+0A_memetastic.conf.json");
+        File index = AssetUpdater.index(AppSettings.get(), templates, true);
+        assertTrue(index.getPath().startsWith(app.getFilesDir().getPath()));
         new AssetUpdater.LoadAssetsThread(app).run();
         assertTrue(new String(Files.readAllBytes(index.toPath())).contains("Gone.png"));
         assertTrue(old.delete());

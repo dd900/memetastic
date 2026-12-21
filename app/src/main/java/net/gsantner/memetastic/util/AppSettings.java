@@ -221,20 +221,19 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         getDefaultPreferences().edit().putString(layoutKey(file), layout).apply();
     }
 
-    public void changeTemplatePath(File file, File target) {
-        if (file.equals(target)) return;
+    public boolean changeTemplatePath(File file, File target) {
+        if (file.equals(target)) return true;
         android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit().remove(layoutKey(file));
-        if (target != null) edit.putString(layoutKey(target), getLayout(file));
-        edit.apply();
-        String path = file.getAbsolutePath();
-        if (isFavorite(path)) {
-            removeFavorite(path);
-            if (target != null) appendFavoriteMeme(target.getAbsolutePath());
+        String layout = getLayout(file);
+        if (target != null && layout != null) edit.putString(layoutKey(target), layout);
+        for (int key : new int[]{R.string.pref_key__favourite_meme_templates, R.string.pref_key__hidden_meme_templates}) {
+            List<String> paths = getStringList(key);
+            if (paths.remove(file.getAbsolutePath())) {
+                if (target != null && !paths.contains(target.getAbsolutePath())) paths.add(target.getAbsolutePath());
+                edit.putString(rstr(key), android.text.TextUtils.join(ARRAY_SEPARATOR, paths));
+            }
         }
-        if (isHidden(path)) {
-            removeHiddenMeme(path);
-            if (target != null) appendHiddenMeme(target.getAbsolutePath());
-        }
+        return edit.commit();
     }
 
     public void setLastSelectedTab(int value) {
@@ -319,6 +318,19 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         return getString(R.string.pref_key__language, "");
     }
 
+    public File defaultTemplates() {
+        return new File(getContext().getFilesDir(), "templates");
+    }
+
+    public File getTemplateDirectory() {
+        String path = getString(R.string.pref_key__template_directory, "");
+        return path.isEmpty() ? defaultTemplates() : new File(path);
+    }
+
+    public boolean privateTemplates() {
+        return getTemplateDirectory().equals(defaultTemplates());
+    }
+
     public void setSaveDirectory(String value) {
         setString(R.string.pref_key__save_directory, value);
     }
@@ -326,11 +338,9 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     public File getSaveDirectory() {
         String dir = getString(R.string.pref_key__save_directory, "");
         if (dir.isEmpty()) {
-
             dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                     , rstr(R.string.app_name).toLowerCase())
                     .getAbsolutePath();
-            setSaveDirectory(dir);
         }
         return new File(dir);
     }
