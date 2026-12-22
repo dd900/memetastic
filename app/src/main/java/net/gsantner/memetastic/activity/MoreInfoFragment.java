@@ -199,13 +199,9 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
     private static final int ARCHIVE = 917;
 
     private void chooseArchive() {
-        if (android.os.Build.VERSION.SDK_INT < 19) {
-            transfer(null);
-            return;
-        }
         try {
-            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip")
-                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Memerrific-library.zip"), ARCHIVE);
+            String action = android.os.Build.VERSION.SDK_INT >= 19 ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT;
+            startActivityForResult(new Intent(action).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE), ARCHIVE);
         } catch (android.content.ActivityNotFoundException missing) {
             Toast.makeText(getActivity(), R.string.transfer_failed, Toast.LENGTH_LONG).show();
         }
@@ -214,7 +210,11 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
     @Override public void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == ARCHIVE && result == android.app.Activity.RESULT_OK && data != null
-                && data.getData() != null && "content".equals(data.getData().getScheme())) transfer(data.getData());
+                && data.getData() != null && "content".equals(data.getData().getScheme())) {
+            new android.support.v7.app.AlertDialog.Builder(getActivity()).setMessage(R.string.transfer_confirm)
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.library_transfer,(d,w) -> transfer(data.getData())).show();
+        }
     }
 
     private void transfer(Uri uri) {
@@ -222,14 +222,11 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         Toast.makeText(app, R.string.transfer_busy, Toast.LENGTH_SHORT).show();
         android.os.AsyncTask.execute(() -> {
             String message;
-            try {
-                File file = uri == null ? File.createTempFile("Memerrific-", ".zip",
-                        android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)) : null;
-                try (OutputStream out = file == null ? app.getContentResolver().openOutputStream(uri) : new FileOutputStream(file)) {
-                    if (out == null) throw new IOException();
-                    LibraryArchive.write(AppSettings.get(), out);
-                }
-                message = app.getString(R.string.transfer_done, file == null ? uri.getLastPathSegment() : file.getPath());
+            try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException();
+                LibraryArchive.Result counts = LibraryArchive.restore(AppSettings.get(), in);
+                new net.gsantner.memetastic.service.AssetUpdater.LoadAssetsThread(app).run();
+                message = app.getString(R.string.transfer_done, counts.added, counts.skipped, counts.conflicts, counts.failed);
             } catch (IOException | RuntimeException failure) {
                 message = app.getString(R.string.transfer_failed);
             }

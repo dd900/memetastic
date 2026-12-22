@@ -60,6 +60,55 @@ public class LibraryTransferTest {
         }
     }
 
+    @Test public void roundTripAcrossRoots() throws Exception {
+        File source = new File("build/legacy-v1.zip");
+        if (!source.exists()) {
+            try (OutputStream out = new FileOutputStream(sample)) { LibraryArchive.write(settings,out); }
+            source = sample;
+        }
+        byte[] archive = Files.readAllBytes(source.toPath());
+        File dest = new File(settings.getContext().getFilesDir(), "restored");
+        settings.getDefaultPreferences().edit().clear().putString("pref_key__template_directory", dest.getPath()).commit();
+        assertTrue(dest.mkdirs());
+        File collision = new File(dest,"test.png");
+        assertTrue(collision.createNewFile());
+        LibraryArchive.Result result = LibraryArchive.restore(settings,new ByteArrayInputStream(archive));
+        assertEquals(2,result.added); assertEquals(0,collision.length());
+        File restored = new File(dest,"test (2).png");
+        assertArrayEquals(Files.readAllBytes(image.toPath()),Files.readAllBytes(restored.toPath()));
+        assertTrue(settings.isHidden(restored.getPath())); assertTrue(settings.isFavorite(restored.getPath()));
+        CaptionDocument doc = new CaptionDocument(); doc.loadLayout(settings.getLayout(restored));
+        assertEquals(37,doc.boxes().get(0).rotation);
+        File font = new File(settings.getFontDirectory(),"sample.ttf");
+        assertTrue(font.isFile()); assertEquals(font.getPath(),doc.boxes().get(0).font);
+        doc.boxes().get(0).rotation = 65; settings.saveLayout(restored,doc.layout());
+        LibraryArchive.Result again = LibraryArchive.restore(settings,new ByteArrayInputStream(archive));
+        assertEquals(0,again.added); assertTrue(again.conflicts>0);
+        assertEquals(doc.layout(),settings.getLayout(restored));
+        reject(java.util.Arrays.copyOf(archive,archive.length-24));
+    }
+
+    private void reject(byte[] archive) throws Exception {
+        try { LibraryArchive.restore(settings,new ByteArrayInputStream(archive)); fail(); }
+        catch (IOException expected) { }
+        assertTrue(image.exists());
+    }
+
+    @Test public void badArchives() throws Exception {
+        for (String entry : new String[]{"../escape", "manifest.json", "oversized", "images/invalid", "duplicate"}) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+                zip.putNextEntry(new ZipEntry(entry.equals("oversized") ? "manifest.json" : entry));
+                if (entry.equals("oversized")) zip.write(new byte[LibraryArchive.META+1]);
+                else zip.write("{version:2,assets:[]}".getBytes("UTF-8"));
+                if (entry.equals("duplicate")) {
+                    zip.putNextEntry(new ZipEntry("duplicatX")); zip.write(1);
+                }
+            }
+            reject(new String(bytes.toByteArray(),"ISO-8859-1").replace("duplicatX","duplicate").getBytes("ISO-8859-1"));
+        }
+    }
+
     @Test public void failedExportKeepsOriginals() throws Exception {
         byte[] before = Files.readAllBytes(image.toPath());
         try {

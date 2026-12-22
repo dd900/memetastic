@@ -50,6 +50,10 @@ public final class TemplateFiles {
     }
 
     public File add(InputStream source, String name) throws IOException {
+        return add(source, name, null);
+    }
+
+    File add(InputStream source, String name, File[] existing) throws IOException {
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Cannot create template directory");
         File stage = File.createTempFile(".import", ".part", folder);
         try {
@@ -64,23 +68,31 @@ public final class TemplateFiles {
             }
             String extension = type.extension(stage);
             if (extension == null) throw new IOException("Unsupported image");
-            File[] entries = folder.listFiles();
-            if (entries == null) throw new IOException("Cannot list templates");
-            for (File entry : entries) {
-                if (isTemplate(entry) && entry.isFile() && entry.length() == stage.length() && identical(stage, entry)) return null;
-            }
-            String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
-            if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = fonts ? "Font" : "Template";
             synchronized (TemplateFiles.class) {
-                File target = new File(folder, base + extension);
-                for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);
-                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-                if (!stage.renameTo(target)) throw new IOException("Cannot save template");
-                return target;
+                return publish(stage, name, extension, existing);
             }
         } finally {
             stage.delete();
         }
+    }
+
+    private File publish(File stage, String name, String extension, File[] existing) throws IOException {
+        File[] entries = folder.listFiles();
+        if (entries == null) throw new IOException("Cannot list templates");
+        for (File entry : entries) {
+            if (isTemplate(entry) && entry.isFile() && entry.length() == stage.length() && identical(stage, entry)) {
+                check(entry);
+                if (existing != null) existing[0] = entry;
+                return null;
+            }
+        }
+        String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
+        if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = fonts ? "Font" : "Template";
+        File target = new File(folder, base + extension);
+        for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+        if (!stage.renameTo(target)) throw new IOException("Cannot save template");
+        return target;
     }
 
     static boolean identical(File a, File b) throws IOException {

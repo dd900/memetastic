@@ -190,9 +190,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="folder_hint">Choose an existing folder or enter its full path. Supported files in it will appear in the app. Changing folders does not move files.</string>
     <string name="reset_folder">Use default</string>
     <string name="folder_error">Choose a different, writable folder in shared storage.</string>
-    <string name="library_transfer">Export library to Memerrific</string>
+    <string name="library_transfer">Import library</string>
     <string name="transfer_failed">Transfer failed. Check the library, file size and storage access. Do not uninstall the old app.</string>
-    <string name="transfer_done">Library exported: %1$s. Import it in Memerrific before uninstalling.</string>
+    <string name="transfer_done">Added: %1$d · Skipped: %2$d · Conflicts: %3$d · Failed: %4$d</string>
     <string name="transfer_busy">Transferring library…</string>
     <string name="manage_fonts">Fonts</string>
     <string name="font_folder">Custom fonts folder</string>
@@ -215,4 +215,5 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="default_font_label">Default · %1$s</string>
     <string name="custom_font_label">Custom · %1$s</string>
     <string name="font_sample">The quick brown fox 0123456789</string>
+    <string name="transfer_confirm">Import templates, fonts, favorites, hidden items and layouts from this backup into the current folders? Existing files and layouts will be kept.</string>
 </resources>
