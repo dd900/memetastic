@@ -48,7 +48,7 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 @SuppressLint("SimpleDateFormat")
 public class AssetUpdater {

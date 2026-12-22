@@ -27,7 +27,7 @@ import net.gsantner.memetastic.service.LibraryArchive;
 import android.widget.Toast;
 import java.util.Locale;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
     public static final String TAG = "MoreInfoFragment";

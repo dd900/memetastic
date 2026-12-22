@@ -8,6 +8,11 @@ allprojects { p ->
         p.tasks.withType(Test) {
             systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
             testLogging { events 'passed', 'failed' }
+            afterSuite { suite, result ->
+                if (!suite.parent && (result.testCount == 0 || result.skippedTestCount)) {
+                    throw new GradleException('Incomplete Android regression run')
+                }
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowApplication;
 import java.io.File;
 import java.io.FileOutputStream;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 29)

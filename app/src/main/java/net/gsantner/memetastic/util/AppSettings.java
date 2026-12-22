@@ -34,12 +34,11 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import io.github.gsantner.memetastic.BuildConfig;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.BuildConfig;
+import io.github.dd900.memerrific.R;
 
 public class AppSettings extends SharedPreferencesPropertyBackend {
     private static final int MAX_FAVS = 50;
-    private static boolean PACKAGE_CHECKED = false;
 
     //#####################
     //## Methods
@@ -47,33 +46,6 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     public AppSettings(Context context) {
         super(context);
 
-        /*
-         * Check if a MemeTastic package ID was used to build the app.
-         * If you release something based on MemeTastic you will want to remove the lines below.
-         * In any case: You MUST release the full source code.
-         *
-         * If you publish an app based on MemeTastic you MUST
-         *   Comply with the terms of GPLv3 - See https://www.gnu.org/licenses/gpl-3.0.html
-         *   Keep existing copyright notices in the app and publish full source code
-         *   Show that the app is `based on MemeTastic by MemeTastic developers and contributors`. Include a link to https://github.com/gsantner/memetastic
-         *   Show that the app is not MemeTastic but an modified/custom version, and the original app developers or contributors are not responsible for modified versions
-         *   Not use MemeTastic as app name
-         *
-         *  See more details at
-         *  https://github.com/gsantner/memetastic/blob/master/README.md#licensing
-         */
-        if (!PACKAGE_CHECKED) {
-            PACKAGE_CHECKED = true;
-            String pkg = _context.getPackageName();
-            if (!pkg.startsWith("io.github.gsantner.") && !pkg.startsWith("net.gsantner.")) {
-                String message = "\n\n\n" +
-                        "++++  WARNING: MemeTastic is licensed GPLv3.\n" +
-                        "++++  If you distribute the app you MUST publish the full source code.\n" +
-                        "++++  See https://github.com/gsantner/memetastic for more details.\n" +
-                        "++++  This warning is placed in util/AppSettings.java\n\n\n";
-                throw new RuntimeException(message);
-            }
-        }
     }
 
     public static AppSettings get() {

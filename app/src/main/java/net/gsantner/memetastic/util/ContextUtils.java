@@ -41,13 +41,6 @@ public class ContextUtils extends net.gsantner.opoc.util.ContextUtils {
         return new ContextUtils(App.get());
     }
 
-    public static void checkForAssetUpdates(Context context) {
-        Date sevenDaysAgo = new Date(System.currentTimeMillis() - 7 * 1000 * 60 * 60 * 24);
-        if (AppSettings.get().getLastAssetArchiveCheckDate().before(sevenDaysAgo)) {
-            new AssetUpdater.UpdateThread(context, false).start();
-        }
-    }
-
     public static void popupMenuEnableIcons(PopupMenu popupMenu) {
         try {
             Field[] fields = popupMenu.getClass().getDeclaredFields();

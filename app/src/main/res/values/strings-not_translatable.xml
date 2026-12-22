@@ -9,7 +9,7 @@ You should have received a copy of the CC0 legalcode along with this
 work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <resources>
-    <string name="app_name_real">MemeTastic</string>
+    <string name="app_name_real">Memerrific</string>
     <string name="app_name" translatable="false">@string/app_name_real</string>
     <string name="app_license_name" translatable="false">GNU General Public License, Version 3.0</string>
     <string name="app_community_url" translatable="false">https://matrix.to/#/#memetastic:matrix.org</string>
@@ -25,10 +25,10 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="page_additional_contact_text" translatable="false">GitHub\nhttps://github.com/gsantner/memetastic</string>
 
     <string name="app_description" translatable="false">much meme. very wow.</string>
-    <string name="main__ready_to_memetastic" translatable="false">Ready to MemeTastic? Try it now!\n%1$s</string>
+    <string name="main__ready_to_memetastic" translatable="false">Ready to try Memerrific? Try it now!\n%1$s</string>
 
     <!-- pictures -->
-    <string name="cached_picture_filename" translatable="false">MemeTastic_meme.jpg</string>
+    <string name="cached_picture_filename" translatable="false">Memerrific_meme.jpg</string>
     <string name="custom_templates_visual" translatable="false">\n» Pictures » MemeTastic » templates</string>
 
     <string name="app_version_v" translatable="false">App Version  v%1$s</string>

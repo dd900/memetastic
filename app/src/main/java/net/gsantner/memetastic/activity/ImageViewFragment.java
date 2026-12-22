@@ -35,7 +35,7 @@ import net.gsantner.memetastic.util.PermissionChecker;
 
 import java.io.File;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 
 @SuppressWarnings("ConstantConditions")

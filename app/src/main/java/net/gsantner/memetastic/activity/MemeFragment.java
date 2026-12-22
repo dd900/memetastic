@@ -49,7 +49,7 @@ import java.util.List;
 import butterknife.BindView;
 import butterknife.ButterKnife;
 import butterknife.Unbinder;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 
 public class MemeFragment extends Fragment {

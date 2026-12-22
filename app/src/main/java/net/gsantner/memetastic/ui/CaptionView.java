@@ -20,7 +20,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Locale;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class CaptionView extends AppCompatImageView {
     public interface Listener { void selectionChanged(boolean edit); }

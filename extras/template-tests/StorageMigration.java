@@ -30,7 +30,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.Set;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 // Runs inside the serialized asset load, before either library is scanned.
 public final class StorageMigration {

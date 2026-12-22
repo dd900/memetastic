@@ -46,7 +46,7 @@ import java.util.List;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class ImageViewActivity extends AppCompatActivity {
     //########################

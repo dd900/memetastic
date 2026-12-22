@@ -23,7 +23,7 @@ import java.net.URL;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.net.ssl.HttpsURLConnection;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public final class TemplateActions {
     static final int PICK = 412;

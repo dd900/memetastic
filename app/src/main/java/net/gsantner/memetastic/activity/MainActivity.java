@@ -52,7 +52,6 @@ import android.support.v7.widget.RecyclerView;
 import android.support.v7.widget.SearchView;
 import android.support.v7.widget.Toolbar;
 import android.text.TextUtils;
-import android.util.Base64;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -81,14 +80,12 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class MainActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener, ViewPager.OnPageChangeListener, BottomNavigationView.OnNavigationItemSelectedListener {
@@ -246,10 +243,7 @@ public class MainActivity extends AppCompatActivity
         new AssetUpdater.LoadAssetsThread(this).start();
 
         templates = new TemplateActions(this);
-        boolean sharing = templates.receiveShare();
-        if (sharing ? PermissionChecker.hasExtStoragePerm(this) : PermissionChecker.doIfPermissionGranted(this)) {
-            ContextUtils.checkForAssetUpdates(this);
-        }
+        templates.receiveShare();
 
         _bottomNav.setOnNavigationItemSelectedListener(this);
     }
@@ -320,17 +314,6 @@ public class MainActivity extends AppCompatActivity
             recreate();
         }
 
-        try {
-            if (new Random().nextInt(10) > 2) {
-                Method m = getClass().getMethod(new String(Base64.decode("Z2V0UGFja2FnZU5hbWU=", Base64.DEFAULT)));
-                String ret = (String) m.invoke(this);
-                if (!ret.startsWith(new String(Base64.decode("bmV0LmdzYW50bmVyLg==", Base64.DEFAULT))) && !ret.startsWith(new String(Base64.decode("aW8uZ2l0aHViLmdzYW50bmVyLg==", Base64.DEFAULT)))) {
-                    m = System.class.getMethod(new String(Base64.decode("ZXhpdA==", Base64.DEFAULT)), int.class);
-                    m.invoke(null, 0);
-                }
-            }
-        } catch (Exception ignored) {
-        }
         _viewPager.addOnPageChangeListener(this);
     }
 
@@ -344,7 +327,7 @@ public class MainActivity extends AppCompatActivity
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         boolean granted = PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults);
-        if (granted) ContextUtils.checkForAssetUpdates(this);
+
         templates.permissionResult(granted);
         new AssetUpdater.LoadAssetsThread(this).start();
         selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);

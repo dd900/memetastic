@@ -86,7 +86,7 @@ import butterknife.ButterKnife;
 import butterknife.OnClick;
 import butterknife.OnLongClick;
 import butterknife.OnTextChanged;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 import other.so.AndroidBug5497Workaround;
 
 /**

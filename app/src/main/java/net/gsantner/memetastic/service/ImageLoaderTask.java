@@ -30,7 +30,7 @@ import net.gsantner.memetastic.util.ContextUtils;
 
 import java.io.File;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class ImageLoaderTask<T> extends AsyncTask<File, Void, Bitmap> {
     private final static int MAX_DIMENSION = 5000;

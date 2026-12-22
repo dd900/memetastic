@@ -53,7 +53,7 @@ import android.widget.ListView;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class SettingsActivity extends AppCompatActivity {
     static final int ACTIVITY_ID = 10;
