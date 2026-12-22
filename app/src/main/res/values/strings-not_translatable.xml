@@ -13,23 +13,22 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="app_name" translatable="false">@string/app_name_real</string>
     <string name="app_license_name" translatable="false">GNU General Public License, Version 3.0</string>
     <string name="app_community_url" translatable="false">https://matrix.to/#/#memetastic:matrix.org</string>
-    <string name="app_bugreport_url" translatable="false">https://github.com/gsantner/memetastic/issues</string>
+    <string name="app_bugreport_url" translatable="false">https://github.com/dd900/memetastic/issues</string>
     <string name="app_translate_url" translatable="false">https://crowdin.com/project/memetastic/invite</string>
-    <string name="app_web_url" translatable="false">https://github.com/gsantner/memetastic#readme</string>
-    <string name="app_source_code_url" translatable="false">https://github.com/gsantner/memetastic</string>
+    <string name="app_web_url" translatable="false">https://github.com/dd900/memetastic#readme</string>
+    <string name="app_source_code_url" translatable="false">https://github.com/dd900/memetastic</string>
 
     <!-- General -->
-    <string name="app_www_source" translatable="false">https://github.com/gsantner/memetastic</string>
+    <string name="app_www_source" translatable="false">https://github.com/dd900/memetastic</string>
 
-    <string name="info_author" translatable="false">Gregor Santner\ngsantner AT mailbox DOT org\n\nMatthias Ringwald</string>
-    <string name="page_additional_contact_text" translatable="false">GitHub\nhttps://github.com/gsantner/memetastic</string>
+    <string name="info_author" translatable="false">dd900 · Original authors: Gregor Santner, Matthias Ringwald</string>
+    <string name="page_additional_contact_text" translatable="false">GitHub\nhttps://github.com/dd900/memetastic</string>
 
     <string name="app_description" translatable="false">much meme. very wow.</string>
     <string name="main__ready_to_memetastic" translatable="false">Ready to try Memerrific? Try it now!\n%1$s</string>
 
     <!-- pictures -->
     <string name="cached_picture_filename" translatable="false">Memerrific_meme.jpg</string>
-    <string name="custom_templates_visual" translatable="false">\n» Pictures » MemeTastic » templates</string>
 
     <string name="app_version_v" translatable="false">App Version  v%1$s</string>
     <string name="ok" translatable="false">@android:string/ok</string>
@@ -101,4 +100,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="pref_key__library_transfer" translatable="false">pref_key__library_transfer</string>
     <string name="pref_key__font_directory" translatable="false">pref_key__font_directory</string>
     <string name="pref_key__manage_fonts" translatable="false">pref_key__manage_fonts</string>
+    <string name="upstream_url" translatable="false">https://github.com/gsantner/memetastic</string>
+    <string name="pref_key__credits" translatable="false">pref_key__credits</string>
+    <string name="pref_key__privacy" translatable="false">pref_key__privacy</string>
+    <string name="pref_key__releases" translatable="false">pref_key__releases</string>
+    <string name="pref_key__whats_new" translatable="false">pref_key__whats_new</string>
 </resources>

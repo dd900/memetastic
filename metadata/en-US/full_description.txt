@@ -1,25 +1,8 @@
-😌 <b>Simple Meme Creator</b> - Completly ad-free and adds no watermarks.
+Memerrific · dd900
 
-Memes can be created from image templates in MemeTastic pictures folder, 
-from pictures shared into the app and pictures from gallery & camera. 
-No internet connection required or used.
+Create memes offline without ads or watermarks. Move, resize, rotate and style captions. Manage templates and fonts in separate folders. Only confirmed HTTPS imports of images or fonts use the internet. No automatic downloads, uploads or analytics.
 
-There are many meme customization options available:
+https://github.com/dd900/memetastic
 
-
-😄 Top & bottom caption
-😃 Font & border text color
-😁 Text size, font and capitalization
-😃 Padding size & color
-😜 Rotate picture
-
-
-<b>More Features:</b>
-👓 Show saved memes & favorites
-👉 Share into any app accepting pictures
-
-
-<b>Support the project:</b>
- ✋ <a href="https://lonamiwebs.github.io/stringlate/translate?git=https%3A%2F%2Fgithub.com%2Fgsantner%2Fmemetastic.git&name=MemeTastic&mail=gro.xobliam@@rentnasg&web=https%3A%2F%2Fgithub.com%2Fgsantner%2FMemeTastic">Translate using Stringlate</a>
- ✋ <a href="https://matrix.to/#/#memetastic:matrix.org">Join discussion on Matrix</a>
- ✋ <a href="https://github.com/gsantner/memetastic#contributions">More information about contributions</a>
+Independent fork based on MemeTastic by its developers and contributors. Not affiliated with or endorsed by the original developers.
+https://github.com/gsantner/memetastic

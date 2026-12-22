@@ -1,72 +1,47 @@
-[![GitHub releases](https://img.shields.io/github/tag/gsantner/memetastic.svg)](https://github.com/gsantner/memetastic/releases)
-[![GitHub downloads](https://img.shields.io/github/downloads/gsantner/memetastic/total.svg?logo=github&logoColor=lime)](https://github.com/gsantner/memetastic/releases)
-[![Chat on Matrix](https://img.shields.io/badge/chat-matrix-blue.svg)](https://matrix.to/#/#memetastic:matrix.org)
-[![GitHub CI](https://github.com/gsantner/memetastic/workflows/CI/badge.svg)](https://github.com/gsantner/memetastic/actions)
+# Memerrific
 
-# MemeTastic
-<img src="/app/src/main/ic_launcher-web.png" align="left" width="100" hspace="10" vspace="10">
-<b>Simple Meme Creator</b>. Completely ad-free, and adds no watermarks.
-Memes can be created from image templates in your template library,
-from pictures shared into the app and pictures from gallery & camera.
-Works offline. Internet access is used only when you request a template from an HTTPS URL.
+An Android meme editor maintained by [dd900](https://github.com/dd900). No ads or watermarks. Create a meme from a template, your gallery, the camera or an image shared from another app.
 
-<div style="display:flex;" >
-<a href="https://f-droid.org/repository/browse/?fdid=io.github.gsantner.memetastic">
-    <img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
-</a>
-<a href="https://play.google.com/store/apps/details?id=io.github.gsantner.memetastic">
-    <img alt="Get it on Google Play" height="80" src="https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png" />
-</a>
-</div></br>
+**Memerrific is based on [MemeTastic](https://github.com/gsantner/memetastic) by the MemeTastic developers and contributors.** This is an independently modified fork, not the original app. The original developers are not affiliated with this fork, do not endorse it and are not responsible for it.
 
+[Source](https://github.com/dd900/memetastic) · [Report an issue](https://github.com/dd900/memetastic/issues) · [Changes](CHANGELOG.md) · [Releases](https://github.com/dd900/memetastic/releases)
 
-## Description
-* Ad-Free and no watermarks
-* Allows you to create memes from
-  * Templates from your custom templates folder
-  * Camera pictures
-  * Gallery pictures
-  * Pictures shared into the app
-* Customize meme
-  * **Add Text** for each caption. Tap to edit, drag to move, pinch to resize and twist to rotate. Text settings also has a rotation slider and a 0° reset. Use **Select text box** for overlapping captions.
-  * Duplicate, delete, undo or redo. **Classic Layout** adds top and bottom captions without removing existing ones.
-  * **Save Template Layout** remembers positions and styling locally for a library template, never the words. Save with no boxes to clear it.
-  * Font & border text color
-  * Text size and capitalization
-  * Font
-* Show saved memes
-* Create favorites
-* Share into any app accepting pictures
-* Share any picture into MemeTastic to create meme
-* Change amount of displayed pictures per row
+## What’s new in 2.0.0
 
-### Privacy<a name="privacy"></a>
-The app doesn't share any personal information with other apps or any web-server.
-Custom images can be added via camera and gallery. If the user decides to save a meme image it will be stored locally in the selected save folder.
+- **Create → ⋮ → Add template** accepts one or more JPEG, PNG or WebP images. Use files, a direct HTTPS URL, the clipboard or Android Share. A single shared image can also open directly in the editor. Long-press a custom template to rename or delete it.
+- **More → Fonts → Add fonts** accepts TTF and OTF from the same sources. Preview each typeface and tap it to set or clear the default. New captions prefer the pinned font, then the last used font, then a bundled font. Rename or delete custom fonts only. Renaming updates saved layouts.
+- **Add text** for each caption. Tap to edit, drag to move, pinch to resize and twist to rotate. Text settings include color, outline, capitalization, a rotation slider and a 0° reset. Use **Select text box** for overlapping captions. Duplicate, delete, undo or redo. **Classic Layout** adds top and bottom captions.
+- **Save Template Layout** remembers positions and styles for a template, not the words. Save with no boxes to clear it.
 
-## Contributions
-The project is always open for contributions and accepts pull requests.
-The project uses [AOSP Java Code Style](https://source.android.com/source/code-style#follow-field-naming-conventions), with one exception: private members are `_camelCase` instead of `mBigCamel`. You may use Android Studios _auto reformat feature_ before sending a PR.
+Imports copy files, skip byte duplicates in the custom folder and preserve different files with the same name. Limit: 20 MiB per file; images up to 32 megapixels and 16,384 pixels per side. Use only assets you have permission to use.
 
-Translations can be contributed on Git merge request. You can use Stringlate ([![Translate - with Stringlate](https://img.shields.io/badge/stringlate-translate-green.svg)](https://lonamiwebs.github.io/stringlate/translate?git=https%3A%2F%2Fgithub.com%2Fgsantner%2Fmemetastic.git&name=MemeTastic&web=https%3A%2F%2Fgithub.com%2Fgsantner%2Fmemetastic)) to translate the project directly on your Android phone. It allows you to export as E-Mail attachment and to post on GitHub.
+## Storage and transfer
 
-Join our Matrix channel & say hello! Don't be afraid to start talking. [![Chat - Matrix](https://img.shields.io/badge/chat-on%20matrix-blue.svg)](https://matrix.to/#/#memetastic:matrix.org)  
+**More → Settings → Storage** selects three independent folders. Memes go directly in the selected save folder (default `Pictures/memetastic`), without an extra `/memes`. Custom templates and fonts default to private app storage. Indexes stay internal. Shared folders require storage access and must be writable. Switching folders never moves files. Deleting a custom asset removes the actual file in the selected folder, even if you put it there manually.
 
-For inclusion of new fonts or memes visit [issue #1](https://github.com/gsantner/memetastic/issues/1).
-Please only post stuff under free license (/or created yourself) and is allowed to be freely redistributed.
-Meme templates will only get added if there are no existing watermarks (of e.g. other meme creators)
-and if they are in a good image quality (do a quick search before).
+`io.github.dd900.memerrific` installs beside the old app. Android does not let it read another app’s private storage. **Keep the old app installed until you verify your library.** Uninstalling deletes that app’s private data.
 
-You can maybe find something suitable here:
-* Fonts: [1001fonts](http://www.1001fonts.com) | [Font Squirell](https://www.fontsquirrel.com/fonts/list/find_fonts?filter%5Blicense%5D%5B0%5D=app&filter%5Blicense%5D%5B1%5D=open&sort=hot) | [fontspace](http://www.fontspace.com/) | [Google Fonts](https://fonts.google.com) | [FontMeme](https://fontmeme.com/) | [Identify font](https://www.fontsquirrel.com/matcherator)
-* Meme Templates: [knowyourmeme.com](http://knowyourmeme.com) | [/r/MemeTemplatesOfficial](https://www.reddit.com/r/MemeTemplatesOfficial)  | [memes.at](http://www.memes.at/) | [ragemaker.net](https://ragemaker.net/images)
+1. If you used the earlier development build, install the matching, same-signed transfer update over it. Do not uninstall to work around a signature mismatch. This private update is not for official store builds.
+2. In the old app choose **More → Export library to Memerrific**. Save the ZIP locally outside either app’s private folders. It includes the active custom templates folder, its TTF/OTF files, layouts, favorites and hidden entries. Repeat for other template folders. Treat the ZIP as private: it includes hidden images.
+3. In Memerrific choose **More → Import library** and select that ZIP. Check counts, fonts and layouts before removing anything. Existing layouts win conflicts. Keep the backup if anything failed. Rendered memes and settings are not transferred; reselect shared folders yourself. For a clean start, skip transfer and import files directly.
 
+## Privacy and network permission
 
-#### Resources
-* Project: [Changelog](/CHANGELOG.md) | [Issues level/beginner](https://github.com/gsantner/memetastic/issues?q=is%3Aissue+is%3Aopen+label%3Alevel%2Fbeginner) | [License](/LICENSE.txt) | [CoC](/CODE_OF_CONDUCT.md)
-* App on F-Droid: [Metadata](https://gitlab.com/fdroid/fdroiddata/blob/master/metadata/io.github.gsantner.memetastic.txt) | [Page](https://f-droid.org/packages/io.github.gsantner.memetastic/) | [Wiki](https://f-droid.org/wiki/page/io.github.gsantner.memetastic) | [Build log](https://f-droid.org/wiki/page/io.github.gsantner.memetastic/lastbuild)
+**Editing, saving, local imports and library transfer work offline.** Android grants `INTERNET` at install time. Memerrific uses it only to fetch a template or font when you confirm a direct HTTPS URL, including a pasted link. The host and any HTTPS redirect hosts (up to four) receive the request, including your IP address and requested path. Blocking network access only prevents URL imports in the app. No automatic downloads, telemetry or uploads. The clipboard is read only when you choose it. External links open in your browser; sharing and cloud file providers are handled by the apps you select.
+
+## Build and test
+
+Use JDK 11, Android SDK platform 29, build tools 29.0.3 and `ANDROID_HOME`. The wrapper uses Gradle 5.6.4. The optional Robolectric suite runs on API 29 with AndroidX enabled only for tests.
+
+```sh
+./gradlew -Pandroid.useAndroidX=true -I extras/template-tests.gradle :app:testFlavorDefaultDebugUnitTest
+./gradlew :app:assembleFlavorDefaultDebug
+```
+
+Debug APKs are under `app/build/outputs/apk/flavorDefault/debug/`. No signing key is distributed. The full corresponding source is available in this repository. Retain the source for the exact build you distribute.
 
 ## Licensing
+
 Copyright (C) 2016-2023 Gregor Santner \<gsantner AT mailbox DOT org \>
 The app is licensed GPL v3. Localization files (strings\*.xml) are licensed CC0 1.0.
 For more licensing informations, see [`3rd party licenses`](/app/src/main/res/raw/licenses_3rd_party.md).
@@ -76,100 +51,3 @@ If you publish an app based on MemeTastic you MUST
 * Keep existing copyright notices in the app and hand out full source code on anybody's request
 * Show that the app is `based on MemeTastic`. Include a link to https://github.com/gsantner/memetastic
 * Show that the app is not MemeTastic but a modified/custom version, MemeTastic developers are not related to modified versions and do not endorse your product
-
-## Screenshots
-<div>
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/01.jpg" width="24%" />
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/02.jpg" width="24%" />
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/03.jpg" width="24%" />
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/04.jpg" width="24%" />
-</div>
-
-<div>
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/05.jpg" width="48%" />
-	<img src="https://raw.githubusercontent.com/gsantner/memetastic/master/metadata/en-US/phoneScreenshots/06.jpg" width="48%" />
-</div>
-
-## FAQ
-
-### General
-
-#### Where are Memes saved?
-Use **Settings → Storage** to choose the exact meme save folder (default `Pictures/memetastic`) and a separate custom templates folder. Browse or enter an existing writable path. **Use default** resets each independently. Changing folders changes the images shown, not their location. Use dedicated folders: all supported images in each may appear in the app.
-
-Custom templates default to private app data. **Uninstalling or clearing app data removes private templates.** On upgrade, MemeTastic copies legacy templates from the previous save root’s `templates` subfolder and both library indexes to internal storage. It removes originals only after verification. Different files with matching names stay in place. Existing exported images stay in the old `memes` subfolder; choose that folder to see them in Saved. Private indexes are separate for each folder.
-
-#### How to view created Memes?
-After creating & saving a meme you can use the built in image viewer. You can find the image viewer on MemeTastic's main screen at the "Saved" tab. It shows images in your selected save folder.
-
-#### How to suggest fonts and templates for addition to MemeTastic?
-Please leave a comment here or on the [GitHub discussion](https://github.com/gsantner/memetastic/issues/126) with the respective font(s) and image(s).
-
-Notice: Assets are only accepeted if they are under a free license (or public domain). Pictures from movies, series and most of those you see on sites like 9GAG are very likely not free.
-
-#### What does "free" refer to?
-Both, free as in beer and free as in freedom. For more information, see [Open Source Definition](https://opensource.org/osd) (software) and [Creative Commons licenses](https://creativecommons.org/licenses) (media).
-
-
-### Meme Templates
-
-#### Which templates are preinstalled?
-When you install MemeTastic you will only find assets that are under a free license or under public domain. Images that get memes or meme templates are usually under copyright and fair use is a legal gray area. For that reason, MemeTastic does not bundle non-free images.
-
-#### How do I add templates?
-In **Create → ⋮ → Add template**, choose one or more files, enter a direct HTTPS image URL, or paste an image or link from the clipboard. You can also share images to MemeTastic from another app. A single shared image can still open directly in the editor.
-
-JPEG, PNG and WebP files up to 20 MiB and 32 megapixels are copied into your chosen custom templates folder. Byte-identical custom templates are skipped. Long-press a custom template to rename it or confirm deletion. Deleting removes the actual file in that folder, including manually added files.
-
-#### Does MemeTastic download templates?
-Only when you confirm a direct HTTPS image link. No automatic downloads or uploads.
-
-See [Meme Template Sources](#meme-template-sources) for sites to browse.
-
-#### Where can I find Meme Templates?
-See [Meme Template Sources](#meme-template-sources) section.
-
-
-### Fonts
-
-#### Which fonts are preinstalled?
-MemeTastic only bundles fonts under free license or public domain. The default font for Memes is [Pressuru](https://web.archive.org/web/20140302041243/http://www.abstrkt.ru/index.php?p=freefonts). You can find the current list of bundled fonts at [GitHub](https://github.com/gsantner/memetastic/tree/master/app/src/main/assets/bundled).
-
-#### How do I add fonts?
-To use custom fonts, select a shared custom templates folder and copy .ttf or .otf files there.
-
-#### Where can I find fonts?
-You can find and identify fonts here:<br/>
-[1001fonts](http://www.1001fonts.com) | [Font Squirell](https://www.fontsquirrel.com/fonts/list/find_fonts?filter%5Blicense%5D%5B0%5D=app&filter%5Blicense%5D%5B1%5D=open&sort=hot) | [fontspace](http://www.fontspace.com/) | [Google Fonts](https://fonts.google.com) | [FontMeme](https://fontmeme.com/) | [Identify font](https://www.fontsquirrel.com/matcherator) 
-
-
-</div> <!-- h4 bullet -->
-
-## Meme Template Sources
-
-### imgflip
-Website: <https://imgflip.com/memetemplates>
-
-* Select and click a template out of the list
-* Press the "Blank" image below the "Caption this Meme" button
-* Long press the image and click download/save
-
-
-### Reddit
-Website: <https://www.reddit.com/r/MemeTemplatesOfficial/.compact>
-
-* Click and open a entry
-* Long press the image and click download/save
-
-
-## Memes and funny images
-* [9GAG](https://9gag.com)
-
-### Reddit
-* [/r/memes](https://www.reddit.com/r/memes/.compact)
-* [/r/funny](https://www.reddit.com/r/funny/.compact)
-* [/r/gifs](https://www.reddit.com/r/gifs/.compact)
-* [/r/AdviceAnimals](https://www.reddit.com/r/AdviceAnimals/.compact)
-* [/r/BikiniBottomTwitter](https://www.reddit.com/r/BikiniBottomTwitter/.compact)
-* [/r/wowmemes](https://www.reddit.com/r/wowmemes/.compact)
-* [/r/de](https://www.reddit.com/r/de/.compact)

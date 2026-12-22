@@ -13,6 +13,22 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=29)
 public class IdentityTest {
+    @Test public void morePageRoutes() {
+        MoreInfoActivity activity = Robolectric.buildActivity(MoreInfoActivity.class).setup().get();
+        activity.getSupportFragmentManager().executePendingTransactions();
+        MoreInfoFragment more = (MoreInfoFragment)activity.getSupportFragmentManager().getFragments().get(0);
+        assertEquals("https://github.com/dd900/memetastic/issues",activity.getString(io.github.dd900.memerrific.R.string.app_bugreport_url));
+        assertNull(more.findPreference("pref_key__more_info__rate_app"));
+        assertTrue(more.findPreference("pref_key__privacy").getSummary().toString().contains("offline"));
+        assertTrue(more.findPreference("pref_key__credits").getSummary().toString().contains("Gregor Santner"));
+        assertNotNull(more.findPreference("pref_key__more_info__project_license"));
+        assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__manage_fonts")));
+        android.content.Intent intent = org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity();
+        assertEquals(FontsActivity.class.getName(),intent.getComponent().getClassName());
+        assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__library_transfer")));
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity().getAction());
+    }
+
     @Test public void freshStartOffline() throws Exception {
         Application app = RuntimeEnvironment.getApplication();
         assertEquals("io.github.dd900.memerrific", app.getPackageName());

@@ -228,7 +228,8 @@ public class MainActivity extends AppCompatActivity
         try {
             if (_appSettings.isAppCurrentVersionFirstStart(true)) {
                 SimpleMarkdownParser smp = SimpleMarkdownParser.get().setDefaultSmpFilter(SimpleMarkdownParser.FILTER_ANDROID_TEXTVIEW);
-                String html = "";
+                String html = "<big>Memerrific · dd900</big><br/>" + getString(R.string.fork_attribution)
+                        + "<br/><br/>" + getString(R.string.fork_network) + "<br/><br/>";
                 html += smp.parse(getString(R.string.copyright_license_text_official).replace("\n", "  \n"), "").getHtml();
                 html += "<br/><br/><br/><big><big>" + getString(R.string.changelog) + "</big></big><br/>" + smp.parse(getResources().openRawResource(R.raw.changelog), "", SimpleMarkdownParser.FILTER_ANDROID_TEXTVIEW, SimpleMarkdownParser.FILTER_CHANGELOG);
                 html += "<br/><br/><br/><big><big>" + getString(R.string.licenses) + "</big></big><br/>" + smp.parse(getResources().openRawResource(R.raw.licenses_3rd_party), "").getHtml();

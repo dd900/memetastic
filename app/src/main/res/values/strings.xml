@@ -105,7 +105,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="create_meme__appspecific">Create Meme</string>
     <string name="delete_meme__appspecific">Delete meme</string>
     <string name="no_favourites_description__appspecific">No favourites yet.\nUse the star button of a meme template to add it to the favourites.</string>
-    <string name="no_custom_templates_description__appspecific">Choose ⋮ → Add template or copy images here: %1$s</string>
+    <string name="no_custom_templates_description__appspecific">Choose ⋮ → Add template. Current folder: %1$s</string>
     <string name="no_memes_saved_description__appspecific">No memes saved yet.\nUse the top save button after editing a meme.</string>
     <string name="default_mode_description_description__appspecific">Default Mode to open at startup (Create, Favs or Saved)</string>
     <string name="press_back_again_to_stop_editing__appspecific">Press back again to stop editing this meme. Meme will be lost if it is not already saved.</string>
@@ -216,4 +216,10 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="custom_font_label">Custom · %1$s</string>
     <string name="font_sample">The quick brown fox 0123456789</string>
     <string name="transfer_confirm">Import templates, fonts, favorites, hidden items and layouts from this backup into the current folders? Existing files and layouts will be kept.</string>
+    <string name="fork_credits">Credits · Original project</string>
+    <string name="fork_attribution">Memerrific is based on MemeTastic by its developers and contributors. Copyright © 2016–2023 Gregor Santner. This fork is independently modified by dd900. The original developers are not affiliated with, responsible for or endorsing it.\nhttps://github.com/gsantner/memetastic</string>
+    <string name="fork_privacy">Offline use and privacy</string>
+    <string name="fork_network">Editing, saving and local imports work offline. Memerrific uses INTERNET only when you confirm an HTTPS template or font link, including pasted links. The destination and redirect hosts receive your request. No uploads, analytics or automatic downloads.</string>
+    <string name="fork_releases">Releases</string>
+    <string name="fork_changes">What’s new</string>
 </resources>
