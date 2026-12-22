@@ -222,11 +222,13 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
             try {
                 File file = uri == null ? File.createTempFile("Memerrific-", ".zip",
                         android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)) : null;
+                int skipped;
                 try (OutputStream out = file == null ? app.getContentResolver().openOutputStream(uri) : new FileOutputStream(file)) {
                     if (out == null) throw new IOException();
-                    LibraryArchive.write(AppSettings.get(), out);
+                    skipped = LibraryArchive.write(AppSettings.get(), out);
                 }
-                message = app.getString(R.string.transfer_done, file == null ? uri.getLastPathSegment() : file.getPath());
+                message = skipped == 0 ? app.getString(R.string.transfer_done, file == null ? uri.getLastPathSegment() : file.getPath())
+                        : app.getString(R.string.transfer_partial, skipped);
             } catch (IOException | RuntimeException failure) {
                 message = app.getString(R.string.transfer_failed);
             }

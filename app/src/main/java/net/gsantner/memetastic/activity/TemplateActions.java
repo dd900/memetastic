@@ -250,7 +250,7 @@ public final class TemplateActions {
         return new TemplateFiles(AssetUpdater.getCustomAssetsDir(AppSettings.get()), TemplateActions::imageType);
     }
 
-    private static String imageType(File file) throws IOException {
+    public static String imageType(File file) throws IOException {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), options);

@@ -28,7 +28,8 @@ public final class LibraryArchive {
         return count;
     }
 
-    public static void write(AppSettings settings, OutputStream out) throws IOException {
+    public static int write(AppSettings settings, OutputStream out) throws IOException {
+        int skipped = 0;
         File folder = settings.getTemplateDirectory();
         File[] files = folder.listFiles();
         if (files == null) throw new IOException("Library unavailable");
@@ -42,15 +43,26 @@ public final class LibraryArchive {
                 boolean font = name.matches(".+\\.(ttf|otf)");
                 if (!font && !name.matches(".+\\.(png|jpe?g|webp)")) continue;
                 if (!file.isFile() || !file.getCanonicalFile().equals(new File(folder.getCanonicalFile(), file.getName()))) throw new IOException("Invalid library entry");
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                try (InputStream in = new FileInputStream(file)) { copy(in, bytes, ITEM); }
-                String key = (font ? "fonts/" : "images/") + id(bytes.toByteArray());
-                if (written.add(key)) {
-                    if (written.size() >= COUNT || (remaining -= bytes.size()) < 0) throw new IOException("Library too large");
-                    zip.putNextEntry(new ZipEntry(key));
-                    bytes.writeTo(zip);
-                    zip.closeEntry();
-                }
+                if (file.length() > ITEM || name.matches("(?s).*[\\p{Cc}\\\\].*")) { skipped++; continue; }
+                File stage = File.createTempFile("export", ".part", settings.getContext().getCacheDir());
+                String key;
+                try {
+                    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                    try (InputStream in = new FileInputStream(file);
+                         OutputStream dest = new DigestOutputStream(new FileOutputStream(stage),digest)) {
+                        copy(in,dest,ITEM);
+                    }
+                    String extension = font ? FontFiles.extension(stage) : net.gsantner.memetastic.activity.TemplateActions.imageType(stage);
+                    if (extension == null) { skipped++; continue; }
+                    key = (font ? "fonts/" : "images/") + android.util.Base64.encodeToString(digest.digest(), android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
+                    if (written.add(key)) {
+                        if (written.size() >= COUNT || (remaining -= stage.length()) < 0) throw new IOException("Library too large");
+                        zip.putNextEntry(new ZipEntry(key));
+                        try (InputStream in = new FileInputStream(stage)) { copy(in,zip,ITEM); }
+                        zip.closeEntry();
+                    }
+                } catch (NoSuchAlgorithmException e) { throw new IOException(e); }
+                finally { stage.delete(); }
                 if (font) fonts.put(file.getAbsolutePath(), key);
                 records.put(new JSONObject().put("key", key).put("name", file.getName()));
             }
@@ -75,7 +87,8 @@ public final class LibraryArchive {
                 doc.loadLayout(settings.getLayout(image));
                 for (CaptionDocument.Box box : doc.boxes()) {
                     String font = fonts.get(box.font);
-                    box.font = font != null ? font : "bundled/" + new File(box.font).getName();
+                    File face = new File(box.font);
+                    box.font = font != null ? font : "bundled/" + (bundled.equals(face.getParentFile()) && face.isFile() ? face.getName() : "OpenSans.ttf");
                 }
                 if (!doc.boxes().isEmpty()) item.put("layout", new JSONArray(doc.layout()));
             }
@@ -84,5 +97,6 @@ public final class LibraryArchive {
             zip.putNextEntry(new ZipEntry("manifest.json"));
             zip.write(manifest);
         } catch (JSONException e) { throw new IOException(e); }
+        return skipped;
     }
 }

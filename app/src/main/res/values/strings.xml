@@ -190,6 +190,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="folder_hint">Choose an existing folder or enter its full path. Images in it will appear in the app. Changing folders does not move files.</string>
     <string name="reset_folder">Use default</string>
     <string name="folder_error">Choose a different, writable folder in shared storage.</string>
+    <string name="transfer_partial">Partial backup: skipped %1$d invalid or oversized files. Keep the old app installed.</string>
     <string name="library_transfer">Export library to Memerrific</string>
     <string name="transfer_failed">Transfer failed. Check the library, file size and storage access. Do not uninstall the old app.</string>
     <string name="transfer_done">Library exported: %1$s. Import it in Memerrific before uninstalling.</string>

@@ -217,15 +217,12 @@ public class AssetUpdater {
             File saved = getMemesDir(_appSettings), custom = getCustomAssetsDir(_appSettings);
             if (permGranted) {
                 loadConfigFromFolder(saved, new ArrayList<MemeData.Font>(), MemeData.getCreatedMemes(), index(_appSettings, saved, false));
-                loadConfigFromFolder(getDownloadedAssetsDir(_appSettings), fonts, images, null);
             }
             if (permGranted || _appSettings.privateTemplates()) {
                 loadConfigFromFolder(custom, fonts, images, index(_appSettings, custom, true));
             }
-            if (!permGranted || fonts.isEmpty() || images.isEmpty()) {
-                loadBundledAssets(fonts, images);
-                loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images, null);
-            }
+            loadBundledAssets(fonts, images);
+            loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images, null);
             MemeData.clearImagesWithTags();
             guessLastUsedFont(fonts);
 
@@ -281,7 +278,10 @@ public class AssetUpdater {
                 dataFont.conf = confFont;
                 dataFont.fullPath = new File(folder, confFont.getFilename());
                 if (dataFont.fullPath.isFile()) {
-                    dataFont.typeFace = Typeface.createFromFile(dataFont.fullPath);
+                    try {
+                        if (library && FontFiles.extension(dataFont.fullPath) == null) continue;
+                        dataFont.typeFace = Typeface.createFromFile(dataFont.fullPath);
+                    } catch (IOException | RuntimeException invalid) { continue; }
                     if (!dataFonts.contains(dataFont)) {
                         dataFonts.add(dataFont);
                     }

@@ -37,7 +37,7 @@ public class LibraryTransferTest {
         settings.toggleFavorite(image.getPath());
         settings.toggleHiddenMeme(image.getPath());
         settings.saveLayout(image, doc.layout());
-        settings.toggleFavorite(new File(AssetUpdater.getBundledAssetsDir(settings), "bundled.jpg").getPath());
+        settings.toggleFavorite(new File(AssetUpdater.getBundledAssetsDir(settings), "Ben-Chang-aka-Senor-Chang.jpg").getPath());
     }
 
     private byte[] bytes(ZipFile zip, ZipEntry entry) throws Exception {
@@ -53,10 +53,26 @@ public class LibraryTransferTest {
             String manifest = new String(bytes(zip, zip.getEntry("manifest.json")), "UTF-8");
             assertFalse(manifest.contains("private caption"));
             assertFalse(manifest.contains(image.getParent()));
-            assertTrue(manifest.contains("bundled.jpg"));
+            assertTrue(manifest.contains("Ben-Chang-aka-Senor-Chang.jpg"));
             assertTrue(manifest.contains("37"));
             ZipEntry entry = zip.stream().filter(z -> z.getName().startsWith("images/")).findFirst().get();
             assertArrayEquals(Files.readAllBytes(image.toPath()), bytes(zip, entry));
+        }
+    }
+
+    @Test public void invalidNeighborsAndMissingFace() throws Exception {
+        File dir = image.getParentFile();
+        assertTrue(new File(dir,"empty.png").createNewFile());
+        assertTrue(new File(dir,"bad.ttf").createNewFile());
+        CaptionDocument doc = new CaptionDocument(); doc.add(""); settings.saveLayout(image,doc.layout());
+        new AssetUpdater.LoadAssetsThread(settings.getContext()).run();
+        assertTrue(net.gsantner.memetastic.data.MemeData.getFonts().size() > 2);
+        File backup = new File(dir,"check.zip");
+        try (OutputStream out = new FileOutputStream(backup)) { assertEquals(2,LibraryArchive.write(settings,out)); }
+        try (ZipFile zip = new ZipFile(backup)) {
+            assertEquals(3,zip.size());
+            String manifest = new String(bytes(zip,zip.getEntry("manifest.json")),"UTF-8");
+            assertTrue(manifest.contains("OpenSans.ttf"));
         }
     }
 
