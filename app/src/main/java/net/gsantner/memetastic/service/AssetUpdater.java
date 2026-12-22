@@ -212,7 +212,7 @@ public class AssetUpdater {
 
             boolean permGranted = PermissionChecker.hasExtStoragePerm(_context);
 
-            StorageMigration.migrate(_appSettings, permGranted);
+
             MemeData.getCreatedMemes().clear();
             File saved = getMemesDir(_appSettings), custom = getCustomAssetsDir(_appSettings);
             if (permGranted) {

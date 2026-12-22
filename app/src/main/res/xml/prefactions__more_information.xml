@@ -40,6 +40,8 @@
         android:title="@string/help" />
 
 
+    <Preference android:key="@string/pref_key__library_transfer" android:title="@string/library_transfer" />
+
     <PreferenceCategory android:title="@string/contribute">
 
         <Preference

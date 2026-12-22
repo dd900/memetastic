@@ -22,7 +22,9 @@ import net.gsantner.opoc.preference.GsPreferenceFragmentCompat;
 import net.gsantner.opoc.util.ActivityUtils;
 import net.gsantner.opoc.util.ShareUtil;
 
-import java.io.IOException;
+import java.io.*;
+import net.gsantner.memetastic.service.LibraryArchive;
+import android.widget.Toast;
 import java.util.Locale;
 
 import io.github.gsantner.memetastic.R;
@@ -55,6 +57,9 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         ActivityUtils au = new ActivityUtils(getActivity());
         if (isAdded() && preference.hasKey()) {
             switch (keyToStringResId(preference)) {
+                case R.string.pref_key__library_transfer:
+                    chooseArchive();
+                    return true;
                 case R.string.pref_key__more_info__app: {
                     _cu.openWebpageInExternalBrowser(getString(R.string.app_web_url));
                     return true;
@@ -186,5 +191,47 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         if ((pref = findPreference(R.string.pref_key__more_info__help)) != null) {
             pref.setTitle(getString(R.string.help) + " / FAQ");
         }
+    }
+
+    private static final int ARCHIVE = 917;
+
+    private void chooseArchive() {
+        if (android.os.Build.VERSION.SDK_INT < 19) {
+            transfer(null);
+            return;
+        }
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Memerrific-library.zip"), ARCHIVE);
+        } catch (android.content.ActivityNotFoundException missing) {
+            Toast.makeText(getActivity(), R.string.transfer_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override public void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == ARCHIVE && result == android.app.Activity.RESULT_OK && data != null
+                && data.getData() != null && "content".equals(data.getData().getScheme())) transfer(data.getData());
+    }
+
+    private void transfer(Uri uri) {
+        Context app = getActivity().getApplicationContext();
+        Toast.makeText(app, R.string.transfer_busy, Toast.LENGTH_SHORT).show();
+        android.os.AsyncTask.execute(() -> {
+            String message;
+            try {
+                File file = uri == null ? File.createTempFile("Memerrific-", ".zip",
+                        android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)) : null;
+                try (OutputStream out = file == null ? app.getContentResolver().openOutputStream(uri) : new FileOutputStream(file)) {
+                    if (out == null) throw new IOException();
+                    LibraryArchive.write(AppSettings.get(), out);
+                }
+                message = app.getString(R.string.transfer_done, file == null ? uri.getLastPathSegment() : file.getPath());
+            } catch (IOException | RuntimeException failure) {
+                message = app.getString(R.string.transfer_failed);
+            }
+            String result = message;
+            new android.os.Handler(app.getMainLooper()).post(() -> Toast.makeText(app, result, Toast.LENGTH_LONG).show());
+        });
     }
 }

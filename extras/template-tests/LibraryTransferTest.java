@@ -1,0 +1,74 @@
+package net.gsantner.memetastic.service;
+
+import android.graphics.Bitmap;
+import net.gsantner.memetastic.data.CaptionDocument;
+import net.gsantner.memetastic.util.AppSettings;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import java.io.*;
+import java.nio.file.Files;
+import java.util.zip.*;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class) @Config(sdk=29) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class LibraryTransferTest {
+    AppSettings settings;
+    File image;
+    File sample = new File("build/transfer-v1.zip");
+
+    @Before public void setup() throws Exception {
+        settings = AppSettings.get();
+        File folder = settings.getTemplateDirectory();
+        folder.mkdirs();
+        image = new File(folder, "test.png");
+        try (OutputStream out = new FileOutputStream(image)) {
+            assertTrue(Bitmap.createBitmap(50,50, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG,100,out));
+        }
+        File font = new File(folder, "sample.ttf");
+        try (InputStream in = settings.getContext().getAssets().open("bundled/OpenSans.ttf")) {
+            Files.copy(in, font.toPath());
+        }
+        CaptionDocument doc = new CaptionDocument();
+        doc.add(font.getAbsolutePath());
+        doc.selected().rotation = 37;
+        doc.selected().text = "private caption";
+        settings.toggleFavorite(image.getPath());
+        settings.toggleHiddenMeme(image.getPath());
+        settings.saveLayout(image, doc.layout());
+        settings.toggleFavorite(new File(AssetUpdater.getBundledAssetsDir(settings), "bundled.jpg").getPath());
+    }
+
+    private byte[] bytes(ZipFile zip, ZipEntry entry) throws Exception {
+        byte[] data = new byte[(int)entry.getSize()];
+        try (DataInputStream in = new DataInputStream(zip.getInputStream(entry))) { in.readFully(data); }
+        return data;
+    }
+
+    @Test public void exportLibrary() throws Exception {
+        try (OutputStream out = new FileOutputStream(sample)) { LibraryArchive.write(settings, out); }
+        try (ZipFile zip = new ZipFile(sample)) {
+            assertEquals(3, zip.size());
+            String manifest = new String(bytes(zip, zip.getEntry("manifest.json")), "UTF-8");
+            assertFalse(manifest.contains("private caption"));
+            assertFalse(manifest.contains(image.getParent()));
+            assertTrue(manifest.contains("bundled.jpg"));
+            assertTrue(manifest.contains("37"));
+            ZipEntry entry = zip.stream().filter(z -> z.getName().startsWith("images/")).findFirst().get();
+            assertArrayEquals(Files.readAllBytes(image.toPath()), bytes(zip, entry));
+        }
+    }
+
+    @Test public void failedExportKeepsOriginals() throws Exception {
+        byte[] before = Files.readAllBytes(image.toPath());
+        try {
+            LibraryArchive.write(settings, new OutputStream() {
+                public void write(int b) throws IOException { throw new IOException("full"); }
+            });
+            fail();
+        } catch (IOException expected) { }
+        assertArrayEquals(before, Files.readAllBytes(image.toPath()));
+        assertTrue(settings.isFavorite(image.getPath()));
+    }
+}

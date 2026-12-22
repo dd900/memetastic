@@ -10,6 +10,7 @@ import android.support.v7.app.AlertDialog;
 
 import net.gsantner.memetastic.service.AssetUpdater;
 import net.gsantner.memetastic.service.TemplateFiles;
+import net.gsantner.memetastic.service.StorageMigration;
 import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.util.AppSettings;
 
@@ -102,6 +103,11 @@ public class TemplateRegressionTest {
         assertEquals(templates, AssetUpdater.getCustomAssetsDir(AppSettings.get()));
     }
 
+    private void runLegacyUpgrade() {
+        StorageMigration.migrate(AppSettings.get(), net.gsantner.memetastic.util.PermissionChecker.hasExtStoragePerm(app));
+        new AssetUpdater.LoadAssetsThread(app).run();
+    }
+
     @Test public void verifiedMigrationRetriesOriginalRootOnly() throws Exception {
         AppSettings settings = AppSettings.get();
         File old = storage.newFolder("templates"), memes = storage.newFolder("memes");
@@ -115,12 +121,12 @@ public class TemplateRegressionTest {
         settings.toggleHiddenMeme(source.getPath());
         settings.saveLayout(source, "layout");
         permissions.denyPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertTrue(source.exists());
         File other = storage.newFolder("other");
         settings.setSaveDirectory(other.getPath());
         permissions.grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         File dest = new File(templates, "cat.png");
         assertFalse(source.exists());
         assertArrayEquals(bytes, Files.readAllBytes(dest.toPath()));
@@ -132,10 +138,10 @@ public class TemplateRegressionTest {
         assertArrayEquals(index, Files.readAllBytes(AssetUpdater.index(settings, memes, false).toPath()));
         Files.write(source.toPath(), bytes);
         permissions.denyPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertNotNull(MemeData.findImage(dest));
         permissions.grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertTrue(source.exists());
     }
 
@@ -169,13 +175,13 @@ public class TemplateRegressionTest {
         File dest = new File(templates, source.getName());
         Files.write(source.toPath(), new byte[]{1});
         Files.write(dest.toPath(), new byte[]{2});
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertTrue(source.exists());
         long stamp = source.lastModified();
         Files.write(source.toPath(), new byte[]{3});
         assertTrue(source.setLastModified(stamp));
         assertTrue(dest.delete());
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertTrue(source.exists());
         assertFalse(dest.exists());
     }
@@ -189,7 +195,7 @@ public class TemplateRegressionTest {
         AppSettings settings = AppSettings.get();
         settings.saveLayout(source, "old");
         settings.saveLayout(dest, "new");
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertEquals("new", settings.getLayout(dest));
         assertEquals("old", settings.getLayout(source));
         assertTrue(source.exists());
@@ -200,7 +206,7 @@ public class TemplateRegressionTest {
         Files.write(old.toPath(), new byte[]{1});
         templates.mkdirs();
         File dest = new File(templates, "cat.png");
-        Thread load = new Thread(() -> new AssetUpdater.LoadAssetsThread(app).run());
+        Thread load = new Thread(() -> runLegacyUpgrade());
         File incoming = new File(templates, "incoming.png") {
             @Override public boolean renameTo(File target) {
                 load.start();
@@ -224,7 +230,7 @@ public class TemplateRegressionTest {
         Files.write(target.toPath(), new byte[]{2});
         File link = new File(old, "link.png");
         Files.createSymbolicLink(link.toPath(), source.toPath());
-        new AssetUpdater.LoadAssetsThread(app).run();
+        runLegacyUpgrade();
         assertTrue(link.exists());
         assertArrayEquals(new byte[]{1}, Files.readAllBytes(source.toPath()));
         assertArrayEquals(new byte[]{2}, Files.readAllBytes(target.toPath()));

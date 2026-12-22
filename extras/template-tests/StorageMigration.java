@@ -33,10 +33,10 @@ import java.util.Set;
 import io.github.gsantner.memetastic.R;
 
 // Runs inside the serialized asset load, before either library is scanned.
-final class StorageMigration {
+public final class StorageMigration {
     private static final String ROOT = "legacy-library-root", PENDING = "legacy-library-files";
 
-    static void migrate(AppSettings settings, boolean permission) {
+    public static void migrate(AppSettings settings, boolean permission) {
         SharedPreferences prefs = settings.getDefaultPreferences();
         if (!prefs.contains(ROOT)) {
             String path = prefs.getString(settings.getContext().getString(R.string.pref_key__save_directory), "");
