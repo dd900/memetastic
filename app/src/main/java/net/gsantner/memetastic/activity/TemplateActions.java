@@ -1,6 +1,8 @@
 package net.gsantner.memetastic.activity;
 
 import android.app.ProgressDialog;
+import android.app.Activity;
+import net.gsantner.memetastic.service.FontFiles;
 import android.content.*;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -28,12 +30,21 @@ import io.github.dd900.memerrific.R;
 public final class TemplateActions {
     static final int PICK = 412;
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
-    private final MainActivity activity;
+    private final Activity activity;
+    private final boolean fonts;
     private ProgressDialog progress;
     private List<Uri> pendingShare;
     private boolean destroyed;
 
-    TemplateActions(MainActivity activity) { this.activity = activity; }
+    TemplateActions(Activity activity) {
+        this.activity = activity;
+        fonts = activity instanceof FontsActivity;
+    }
+
+    private void reload() {
+        new AssetUpdater.LoadAssetsThread(activity).run();
+        if (fonts) activity.runOnUiThread(() -> { if (!destroyed) ((FontsActivity) activity).refresh(); });
+    }
 
     void dismiss() {
         destroyed = true;
@@ -41,11 +52,11 @@ public final class TemplateActions {
     }
 
     void choose() {
-        String[] items = {activity.getString(R.string.template_files), activity.getString(R.string.template_url),
+        String[] items = {activity.getString((fonts ? R.string.font_files : R.string.template_files)), activity.getString((fonts ? R.string.font_url : R.string.template_url)),
                 activity.getString(R.string.template_paste)};
-        new AlertDialog.Builder(activity).setTitle(R.string.add_template).setItems(items, (d, choice) -> {
+        new AlertDialog.Builder(activity).setTitle((fonts ? R.string.add_font : R.string.add_template)).setItems(items, (d, choice) -> {
             if (choice == 0) {
-                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType(fonts ? "*/*" : "image/*").addCategory(Intent.CATEGORY_OPENABLE);
                 if (Build.VERSION.SDK_INT >= 18) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try { activity.startActivityForResult(pick, PICK); }
                 catch (ActivityNotFoundException e) { message(R.string.error_picture_selection); }
@@ -58,7 +69,7 @@ public final class TemplateActions {
                 if (!images.isEmpty()) importTemplates(images);
                 else if (clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null)
                     link(clip.getItemAt(0).getText().toString());
-                else message(R.string.template_empty);
+                else message((fonts ? R.string.font_empty : R.string.template_empty));
             }
         }).show();
     }
@@ -77,7 +88,7 @@ public final class TemplateActions {
     void picked(Intent data) {
         List<Uri> images = Build.VERSION.SDK_INT >= 16 ? contentItems(data.getClipData()) : new ArrayList<>();
         if (images.isEmpty() && "content".equals(data.getScheme())) images.add(data.getData());
-        if (images.isEmpty()) message(R.string.template_empty);
+        if (images.isEmpty()) message((fonts ? R.string.font_empty : R.string.template_empty));
         else importTemplates(images);
     }
 
@@ -90,7 +101,7 @@ public final class TemplateActions {
         Intent intent = activity.getIntent();
         boolean single = Intent.ACTION_SEND.equals(intent.getAction());
         if (!single && !Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) return false;
-        activity.setIntent(new Intent(activity, MainActivity.class));
+        activity.setIntent(new Intent(activity, activity.getClass()));
         List<Uri> images = new ArrayList<>();
         try {
             List<?> streams = single ? Collections.singletonList(intent.getParcelableExtra(Intent.EXTRA_STREAM))
@@ -100,18 +111,18 @@ public final class TemplateActions {
             }
             if (images.isEmpty() && Build.VERSION.SDK_INT >= 16) images.addAll(contentItems(intent.getClipData()));
         } catch (RuntimeException malformed) {
-            message(R.string.template_empty);
+            message((fonts ? R.string.font_empty : R.string.template_empty));
             return true;
         }
-        if (images.isEmpty()) { message(R.string.template_empty); return true; }
+        if (images.isEmpty()) { message((fonts ? R.string.font_empty : R.string.template_empty)); return true; }
         AlertDialog.Builder prompt = new AlertDialog.Builder(activity)
-                .setMessage(activity.getString(R.string.template_confirm, images.size()))
-                .setPositiveButton(R.string.add_template, (d, w) -> {
-                    if (AppSettings.get().privateTemplates() || PermissionChecker.doIfPermissionGranted(activity)) importTemplates(images);
+                .setMessage(activity.getString((fonts ? R.string.font_confirm : R.string.template_confirm), images.size()))
+                .setPositiveButton((fonts ? R.string.add_font : R.string.add_template), (d, w) -> {
+                    if ((fonts ? AppSettings.get().privateFonts() : AppSettings.get().privateTemplates()) || PermissionChecker.doIfPermissionGranted(activity)) importTemplates(images);
                     else pendingShare = images;
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        if (images.size() == 1) prompt.setNeutralButton(R.string.template_edit, (d, w) -> {
+        if (!fonts && images.size() == 1) prompt.setNeutralButton(R.string.template_edit, (d, w) -> {
                 activity.startActivity(new Intent(activity, MemeCreateActivity.class).setAction(Intent.ACTION_SEND)
                         .setType("image/*").putExtra(Intent.EXTRA_STREAM, images.get(0))
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
@@ -124,14 +135,14 @@ public final class TemplateActions {
         EditText input = new EditText(activity);
         input.setSingleLine();
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setHint(R.string.template_link_hint);
+        input.setHint((fonts ? R.string.font_link_hint : R.string.template_link_hint));
         input.setText(text);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.template_url).setView(input)
-                .setPositiveButton(R.string.add_template, null).setNegativeButton(android.R.string.cancel, null).show();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle((fonts ? R.string.font_url : R.string.template_url)).setView(input)
+                .setPositiveButton((fonts ? R.string.add_font : R.string.add_template), null).setNegativeButton(android.R.string.cancel, null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             Uri uri = Uri.parse(input.getText().toString().trim());
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getHost().isEmpty() || uri.getUserInfo() != null) {
-                input.setError(activity.getString(R.string.template_bad_link));
+                input.setError(activity.getString((fonts ? R.string.font_bad_link : R.string.template_bad_link)));
                 return;
             }
             dialog.dismiss();
@@ -142,7 +153,7 @@ public final class TemplateActions {
     private void importTemplates(List<Uri> sources) {
         ProgressDialog dialog = new ProgressDialog(activity);
         progress = dialog;
-        dialog.setMessage(activity.getString(R.string.template_loading));
+        dialog.setMessage(activity.getString((fonts ? R.string.font_loading : R.string.template_loading)));
         dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
         dialog.setMax(sources.size());
         dialog.setCanceledOnTouchOutside(false);
@@ -161,9 +172,9 @@ public final class TemplateActions {
                 int done = added + skipped + failed;
                 activity.runOnUiThread(() -> dialog.setProgress(done));
             }
-            if (added > 0) new AssetUpdater.LoadAssetsThread(activity).run();
+            if (added > 0) reload();
             String summary = activity.getString(R.string.template_result, added, skipped, failed)
-                    + (failed == 0 ? "" : "\n" + activity.getString(R.string.template_limit));
+                    + (failed == 0 ? "" : "\n" + activity.getString((fonts ? R.string.font_limit : R.string.template_limit)));
             activity.runOnUiThread(() -> {
                 if (!destroyed) dialog.dismiss();
                 Toast.makeText(activity.getApplicationContext(), summary, Toast.LENGTH_LONG).show();
@@ -181,7 +192,7 @@ public final class TemplateActions {
             } catch (RuntimeException ignored) { /* Metadata is optional. */ }
             try (InputStream in = resolver.openInputStream(uri)) {
                 if (in == null) throw new IOException("Provider unavailable");
-                return files.add(in, name == null ? "Template" : name);
+                return files.add(in, name == null ? (fonts ? "Font" : "Template") : name);
             }
         }
         return download(files, new URL(uri.toString()), uri.getLastPathSegment(), 4);
@@ -202,7 +213,7 @@ public final class TemplateActions {
             }
             if (status != 200) throw new IOException("Direct image required");
             try (InputStream in = connection.getInputStream()) {
-                return files.add(in, name == null ? "Template" : name);
+                return files.add(in, name == null ? (fonts ? "Font" : "Template") : name);
             }
         } finally { connection.disconnect(); }
     }
@@ -211,12 +222,12 @@ public final class TemplateActions {
 
     public void manage(File file, boolean delete) {
         if (!isCustom(file)) return;
-        int action = delete ? R.string.delete_template : R.string.rename_template;
+        int action = delete ? (fonts ? R.string.delete_font : R.string.delete_template) : (fonts ? R.string.rename_font : R.string.rename_template);
         AlertDialog.Builder prompt = new AlertDialog.Builder(activity).setTitle(action)
                 .setNegativeButton(android.R.string.cancel, null);
         EditText input = new EditText(activity);
         if (delete) {
-            prompt.setMessage(activity.getString(R.string.delete_template_confirm, file.getName()));
+            prompt.setMessage(activity.getString((fonts ? R.string.delete_font_confirm : R.string.delete_template_confirm), file.getName()));
         } else {
             input.setSingleLine();
             input.setText(file.getName().substring(0, file.getName().lastIndexOf('.')));
@@ -235,22 +246,24 @@ public final class TemplateActions {
                         } else {
                             target = files.rename(file, name);
                         }
-                        AppSettings.get().changeTemplatePath(file, target);
+                        if (fonts) AppSettings.get().changeFontPath(file, target);
+                        else AppSettings.get().changeTemplatePath(file, target);
                     }
                     new File(activity.getCacheDir(), file.getAbsolutePath().substring(1)).delete();
-                    new AssetUpdater.LoadAssetsThread(activity).run();
+                    reload();
                 } catch (IOException | RuntimeException e) {
-                    activity.runOnUiThread(() -> message(R.string.template_change_failed));
+                    activity.runOnUiThread(() -> message((fonts ? R.string.font_change_failed : R.string.template_change_failed)));
                 }
             });
         }).show();
     }
 
-    private static TemplateFiles files() {
+    private TemplateFiles files() {
+        if (fonts) return FontFiles.library(AppSettings.get());
         return new TemplateFiles(AssetUpdater.getCustomAssetsDir(AppSettings.get()), TemplateActions::imageType);
     }
 
-    private static String imageType(File file) throws IOException {
+    public static String imageType(File file) throws IOException {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), options);

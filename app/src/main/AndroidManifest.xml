@@ -42,6 +42,20 @@
             android:name="android.max_aspect"
             android:value="2.1" />
 
+        <activity android:name="net.gsantner.memetastic.activity.FontsActivity"
+            android:label="@string/manage_fonts" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="font/*" />
+                <data android:mimeType="application/x-font-ttf" />
+                <data android:mimeType="application/x-font-opentype" />
+                <data android:mimeType="application/vnd.ms-opentype" />
+                <data android:mimeType="application/font-sfnt" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="android.support.v4.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

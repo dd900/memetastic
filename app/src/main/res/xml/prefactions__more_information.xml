@@ -42,6 +42,8 @@
 
     <Preference android:key="@string/pref_key__library_transfer" android:title="@string/library_transfer" />
 
+    <Preference android:key="@string/pref_key__manage_fonts" android:title="@string/manage_fonts" />
+
     <PreferenceCategory android:title="@string/contribute">
 
         <Preference

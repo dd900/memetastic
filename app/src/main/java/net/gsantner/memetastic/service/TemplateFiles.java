@@ -11,13 +11,18 @@ public final class TemplateFiles {
     private final File folder;
     private final ImageType type;
 
-    public TemplateFiles(File folder, ImageType type) {
+    private final boolean fonts;
+
+    public TemplateFiles(File folder, ImageType type) { this(folder, type, false); }
+
+    TemplateFiles(File folder, ImageType type, boolean fonts) {
+        this.fonts = fonts;
         this.folder = folder;
         this.type = type;
     }
 
     public boolean isTemplate(File file) {
-        return folder.equals(file.getParentFile()) && file.getName().toLowerCase(Locale.ROOT).matches(".+\\.(png|jpe?g|webp)");
+        return folder.equals(file.getParentFile()) && file.getName().toLowerCase(Locale.ROOT).matches(fonts ? ".+\\.(ttf|otf)" : ".+\\.(png|jpe?g|webp)");
     }
 
     private void check(File file) throws IOException {
@@ -65,7 +70,7 @@ public final class TemplateFiles {
                 if (isTemplate(entry) && entry.isFile() && entry.length() == stage.length() && identical(stage, entry)) return null;
             }
             String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
-            if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = "Template";
+            if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = fonts ? "Font" : "Template";
             synchronized (TemplateFiles.class) {
                 File target = new File(folder, base + extension);
                 for (int i = 2; target.exists(); i++) target = new File(folder, base + " (" + i + ")" + extension);

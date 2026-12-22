@@ -236,7 +236,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
     @OnClick({R.id.add_text, R.id.duplicate, R.id.delete_text, R.id.undo, R.id.redo})
     public void captionAction(View button) {
         switch (button.getId()) {
-            case R.id.add_text: captions.add(_app.settings.getLastUsedFont()); break;
+            case R.id.add_text: captions.add(_app.settings.newCaptionFont()); break;
             case R.id.duplicate: captions.duplicate(); break;
             case R.id.delete_text: captions.delete(); break;
             case R.id.undo: captions.undo(); break;
@@ -400,7 +400,7 @@ public class MemeCreateActivity extends AppCompatActivity implements ColorPicker
                         Toast.LENGTH_SHORT).show();
                 return true;
             case R.id.classic_layout:
-                captions.classic(_app.settings.getLastUsedFont());
+                captions.classic(_app.settings.newCaptionFont());
                 updateSelection(true);
                 return true;
             case R.id.select_text:

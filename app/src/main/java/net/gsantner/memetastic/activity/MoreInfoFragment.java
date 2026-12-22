@@ -60,6 +60,9 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
                 case R.string.pref_key__library_transfer:
                     chooseArchive();
                     return true;
+                case R.string.pref_key__manage_fonts:
+                    startActivity(new Intent(getActivity(), FontsActivity.class));
+                    return true;
                 case R.string.pref_key__more_info__app: {
                     _cu.openWebpageInExternalBrowser(getString(R.string.app_web_url));
                     return true;

@@ -217,32 +217,31 @@ public class AssetUpdater {
             File saved = getMemesDir(_appSettings), custom = getCustomAssetsDir(_appSettings);
             if (permGranted) {
                 loadConfigFromFolder(saved, new ArrayList<MemeData.Font>(), MemeData.getCreatedMemes(), index(_appSettings, saved, false));
-                loadConfigFromFolder(getDownloadedAssetsDir(_appSettings), fonts, images, null);
             }
             if (permGranted || _appSettings.privateTemplates()) {
                 loadConfigFromFolder(custom, fonts, images, index(_appSettings, custom, true));
             }
-            if (!permGranted || fonts.isEmpty() || images.isEmpty()) {
-                loadBundledAssets(fonts, images);
-                loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images, null);
+            loadBundledAssets(fonts, images);
+            loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images, null);
+            if (permGranted || _appSettings.privateFonts()) {
+                File dir = _appSettings.getFontDirectory();
+                TemplateFiles library = FontFiles.library(_appSettings);
+                File[] files = dir.listFiles();
+                if (files != null) for (File file : files) {
+                    try {
+                        if (!library.isTemplate(file) || !file.isFile() || !file.getCanonicalFile().equals(new File(dir.getCanonicalFile(),file.getName()))
+                                || FontFiles.extension(file) == null) continue;
+                        MemeData.Font font = new MemeData.Font();
+                        font.fullPath = file;
+                        font.conf = generateFontEntry(dir,file.getName());
+                        font.typeFace = Typeface.createFromFile(file);
+                        fonts.add(font);
+                    } catch (IOException | RuntimeException ignored) { /* Skip unreadable fonts individually. */ }
+                }
             }
             MemeData.clearImagesWithTags();
-            guessLastUsedFont(fonts);
-
             MemeData.setWasInit(true);
             AppCast.ASSETS_LOADED.send(_context);
-        }
-
-        private void guessLastUsedFont(final List<MemeData.Font> fonts) {
-            if (fonts.isEmpty()) return;
-            String lastFont = _appSettings.getLastUsedFont();
-            if (lastFont.startsWith(_context.getFilesDir().getAbsolutePath())) {
-                lastFont = "";
-            }
-
-            if (lastFont.isEmpty() || !(new File(lastFont).exists())) {
-                _appSettings.setLastUsedFont(fonts.get(0).fullPath.getAbsolutePath());
-            }
         }
 
         private void loadConfigFromFolder(File folder, List<MemeData.Font> dataFonts, List<MemeData.Image> dataImages, File configFile) {
@@ -276,7 +275,7 @@ public class AssetUpdater {
             boolean assetsChanged = checkForNewAssets(folder, conf, entries);
 
             for (MemeConfig.Font confFont : conf.getFonts()) {
-                if (library && confFont.getFilename().contains("/")) continue;
+                if (library) break;
                 MemeData.Font dataFont = new MemeData.Font();
                 dataFont.conf = confFont;
                 dataFont.fullPath = new File(folder, confFont.getFilename());
@@ -347,7 +346,7 @@ public class AssetUpdater {
                         }
                     }
                 }
-                for (String ext : MEMETASTIC_FONT_EXTS) {
+                if (folder.equals(getBundledAssetsDir(_appSettings))) for (String ext : MEMETASTIC_FONT_EXTS) {
                     if (flc.endsWith("." + ext)) {
                         MemeConfig.Font font = generateFontEntry(folder, filename);
                         if (font != null) {

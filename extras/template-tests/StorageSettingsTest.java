@@ -72,6 +72,21 @@ public class StorageSettingsTest {
         assertEquals(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "memetastic"), settings.getSaveDirectory());
     }
 
+    @Test public void independentFontFolder() throws Exception {
+        String fonts = "pref_key__font_directory";
+        AppSettings settings = AppSettings.get();
+        File dir = storage.newFolder("fonts"), a = storage.newFolder("images"), b = storage.newFolder("templates");
+        choose(open(save),a); choose(open(templates),b);
+        for (File other : new File[]{a,b}) {
+            AlertDialog dialog = open(fonts); choose(dialog,other);
+            assertTrue(dialog.isShowing()); dialog.dismiss();
+        }
+        choose(open(fonts),dir); assertEquals(dir,settings.getFontDirectory());
+        File keep = new File(dir,"keep.ttf"); assertTrue(keep.createNewFile());
+        open(fonts).getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        ShadowLooper.runUiThreadTasks(); assertTrue(settings.privateFonts()); assertTrue(keep.exists());
+    }
+
     @Test public void browseAndChooseChild() throws Exception {
         File child = storage.newFolder("choose me");
         AppSettings.get().setSaveDirectory(storage.getRoot().getPath());

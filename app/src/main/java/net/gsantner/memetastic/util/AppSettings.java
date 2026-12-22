@@ -23,6 +23,8 @@ import android.content.Context;
 import android.os.Environment;
 
 import net.gsantner.memetastic.App;
+import net.gsantner.memetastic.data.CaptionDocument;
+import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.service.AssetUpdater;
 import net.gsantner.memetastic.ui.MemeItemAdapter;
 import net.gsantner.opoc.preference.SharedPreferencesPropertyBackend;
@@ -288,6 +290,50 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
 
     public String getLanguage() {
         return getString(R.string.pref_key__language, "");
+    }
+
+    public File defaultFonts() { return new File(getContext().getFilesDir(), "fonts"); }
+
+    public File getFontDirectory() {
+        String path = getString(R.string.pref_key__font_directory, "");
+        return path.isEmpty() ? defaultFonts() : new File(path);
+    }
+
+    public boolean privateFonts() { return getFontDirectory().equals(defaultFonts()); }
+
+    public File getDefaultFont() {
+        String path = getDefaultPreferences().getString("default-font", null);
+        return path == null ? null : new File(path);
+    }
+
+    public void setDefaultFont(File file) {
+        getDefaultPreferences().edit().putString("default-font", file == null ? null : file.getPath()).apply();
+    }
+
+    public String newCaptionFont() {
+        File pinned = getDefaultFont();
+        MemeData.Font font = MemeData.findFont(pinned);
+        if (font != null && font.fullPath.equals(pinned)) return pinned.getPath();
+        font = MemeData.findFont(new File(getLastUsedFont()));
+        return font == null ? "" : font.fullPath.getPath();
+    }
+
+    public void changeFontPath(File old, File target) {
+        if (old.equals(getDefaultFont())) setDefaultFont(target);
+        String replacement = target == null ? "" : target.getPath();
+        if (old.getPath().equals(getLastUsedFont())) setLastUsedFont(replacement);
+        android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit();
+        for (String key : getDefaultPreferences().getAll().keySet()) {
+            if (!key.startsWith("caption-layout:")) continue;
+            CaptionDocument doc = new CaptionDocument();
+            doc.loadLayout(getDefaultPreferences().getString(key, null));
+            boolean changed = false;
+            for (CaptionDocument.Box box : doc.boxes()) {
+                if (old.getPath().equals(box.font)) { box.font = replacement; changed = true; }
+            }
+            if (changed) edit.putString(key, doc.layout());
+        }
+        edit.apply();
     }
 
     public File defaultTemplates() {

@@ -161,8 +161,8 @@ public class SettingsActivity extends AppCompatActivity {
                 AppSettings settings = AppSettings.get();
 
 
-                if (eq(key, R.string.pref_key__save_directory) || eq(key, R.string.pref_key__template_directory)) {
-                    chooseFolder(preference, eq(key, R.string.pref_key__template_directory));
+                if (eq(key, R.string.pref_key__save_directory) || eq(key, R.string.pref_key__template_directory) || eq(key, R.string.pref_key__font_directory)) {
+                    chooseFolder(preference);
                     return true;
                 }
                 if (eq(key, R.string.pref_key__memelist_view_type)) {
@@ -192,11 +192,14 @@ public class SettingsActivity extends AppCompatActivity {
             return null;
         }
 
-        private void chooseFolder(Preference pref, boolean templates) {
+        private void chooseFolder(Preference pref) {
+            boolean templates = eq(pref.getKey(), R.string.pref_key__template_directory);
+            boolean fonts = eq(pref.getKey(), R.string.pref_key__font_directory);
             AppSettings settings = AppSettings.get();
-            File current = templates ? settings.getTemplateDirectory() : settings.getSaveDirectory();
+            File current = fonts ? settings.getFontDirectory() : templates ? settings.getTemplateDirectory() : settings.getSaveDirectory();
+            File third = fonts ? settings.getSaveDirectory() : settings.getFontDirectory();
             File other = templates ? settings.getSaveDirectory() : settings.getTemplateDirectory();
-            File reset = templates ? settings.defaultTemplates() : settings.defaultSaveDirectory();
+            File reset = fonts ? settings.defaultFonts() : templates ? settings.defaultTemplates() : settings.defaultSaveDirectory();
             SettingsActivity activity = (SettingsActivity) getActivity();
             LinearLayout content = new LinearLayout(activity);
             content.setOrientation(LinearLayout.VERTICAL);
@@ -213,10 +216,10 @@ public class SettingsActivity extends AppCompatActivity {
                     .setPositiveButton(android.R.string.ok, null)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(R.string.reset_folder, null).show();
-            browse(dialog, folders, path, templates && settings.privateTemplates()
+            browse(dialog, folders, path, (templates && settings.privateTemplates()) || (fonts && settings.privateFonts())
                     ? Environment.getExternalStorageDirectory() : current);
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                if (reset.equals(other)) path.setError(getString(R.string.folder_error));
+                if (reset.equals(other) || reset.equals(third)) path.setError(getString(R.string.folder_error));
                 else applyFolder(pref, dialog, "");
             });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
@@ -228,7 +231,7 @@ public class SettingsActivity extends AppCompatActivity {
                     try {
                         File dir = chosen.getCanonicalFile();
                         if (chosen.isAbsolute() && dir.isDirectory() && dir.canRead() && dir.canWrite()
-                                && !dir.equals(other.getCanonicalFile())
+                                && !dir.equals(other.getCanonicalFile()) && !dir.equals(third.getCanonicalFile())
                                 && !(dir.getPath() + "/").startsWith(activity.getApplicationInfo().dataDir + "/")
                                 && File.createTempFile(".memetastic", ".tmp", dir).delete()) valid = dir.getPath();
                     } catch (IOException | SecurityException ignored) { }
@@ -290,6 +293,8 @@ public class SettingsActivity extends AppCompatActivity {
             setPreferenceVisible(R.string.pref_key__download_assets_try, false);
             AppSettings settings = AppSettings.get();
             updateSummary(R.string.pref_key__save_directory, settings.getSaveDirectory().getPath());
+            updateSummary(R.string.pref_key__font_directory, settings.privateFonts()
+                    ? getString(R.string.internal_fonts) : settings.getFontDirectory().getPath());
             updateSummary(R.string.pref_key__template_directory, settings.privateTemplates()
                     ? getString(R.string.internal_templates) : settings.getTemplateDirectory().getPath());
         }
