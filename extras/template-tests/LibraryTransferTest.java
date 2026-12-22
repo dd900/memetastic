@@ -37,7 +37,7 @@ public class LibraryTransferTest {
         settings.toggleFavorite(image.getPath());
         settings.toggleHiddenMeme(image.getPath());
         settings.saveLayout(image, doc.layout());
-        settings.toggleFavorite(new File(AssetUpdater.getBundledAssetsDir(settings), "bundled.jpg").getPath());
+        settings.toggleFavorite(new File(AssetUpdater.getBundledAssetsDir(settings), "Ben-Chang-aka-Senor-Chang.jpg").getPath());
     }
 
     private byte[] bytes(ZipFile zip, ZipEntry entry) throws Exception {
@@ -53,7 +53,7 @@ public class LibraryTransferTest {
             String manifest = new String(bytes(zip, zip.getEntry("manifest.json")), "UTF-8");
             assertFalse(manifest.contains("private caption"));
             assertFalse(manifest.contains(image.getParent()));
-            assertTrue(manifest.contains("bundled.jpg"));
+            assertTrue(manifest.contains("Ben-Chang-aka-Senor-Chang.jpg"));
             assertTrue(manifest.contains("37"));
             ZipEntry entry = zip.stream().filter(z -> z.getName().startsWith("images/")).findFirst().get();
             assertArrayEquals(Files.readAllBytes(image.toPath()), bytes(zip, entry));
@@ -72,7 +72,10 @@ public class LibraryTransferTest {
         assertTrue(dest.mkdirs());
         File collision = new File(dest,"test.png");
         assertTrue(collision.createNewFile());
+        new AssetUpdater.LoadAssetsThread(settings.getContext()).run();
         LibraryArchive.Result result = LibraryArchive.restore(settings,new ByteArrayInputStream(archive));
+        assertEquals(0,result.failed);
+        assertTrue(settings.isFavorite(new File(AssetUpdater.getBundledAssetsDir(settings),"Ben-Chang-aka-Senor-Chang.jpg").getPath()));
         assertEquals(2,result.added); assertEquals(0,collision.length());
         File restored = new File(dest,"test (2).png");
         assertArrayEquals(Files.readAllBytes(image.toPath()),Files.readAllBytes(restored.toPath()));
@@ -85,6 +88,11 @@ public class LibraryTransferTest {
         LibraryArchive.Result again = LibraryArchive.restore(settings,new ByteArrayInputStream(archive));
         assertEquals(0,again.added); assertTrue(again.conflicts>0);
         assertEquals(doc.layout(),settings.getLayout(restored));
+        settings.saveLayout(restored,null);
+        settings.toggleFavorite(restored.getPath()); settings.toggleHiddenMeme(restored.getPath());
+        LibraryArchive.restore(settings,new ByteArrayInputStream(archive));
+        assertNull(settings.getLayout(restored));
+        assertFalse(settings.isFavorite(restored.getPath())); assertFalse(settings.isHidden(restored.getPath()));
         reject(java.util.Arrays.copyOf(archive,archive.length-24));
     }
 
@@ -106,6 +114,43 @@ public class LibraryTransferTest {
                 }
             }
             reject(new String(bytes.toByteArray(),"ISO-8859-1").replace("duplicatX","duplicate").getBytes("ISO-8859-1"));
+        }
+    }
+
+    @Test public void restoreDoesNotEvictEarlierFlags() throws Exception {
+        ByteArrayOutputStream zip = new ByteArrayOutputStream(); LibraryArchive.write(settings,zip);
+        settings.getDefaultPreferences().edit().clear().commit();
+        for (int i=0; i<50; i++) { settings.toggleHiddenMeme("old"+i); settings.toggleFavorite("old"+i); }
+        LibraryArchive.restore(settings,new ByteArrayInputStream(zip.toByteArray()));
+        assertTrue(settings.isHidden(image.getPath())); assertTrue(settings.isFavorite(image.getPath()));
+        for (int i=0; i<50; i++) { assertTrue(settings.isHidden("old"+i)); assertTrue(settings.isFavorite("old"+i)); }
+    }
+
+    @Test public void identicalFilesNeedUnambiguousDestination() throws Exception {
+        ByteArrayOutputStream zip = new ByteArrayOutputStream(); LibraryArchive.write(settings,zip);
+        settings.getDefaultPreferences().edit().clear().commit();
+        File a = new File(image.getParentFile(),"A.png"), b = new File(image.getParentFile(),"B.png");
+        Files.copy(image.toPath(),a.toPath()); assertTrue(image.renameTo(b));
+        assertTrue(LibraryArchive.restore(settings,new ByteArrayInputStream(zip.toByteArray())).conflicts > 0);
+        assertNull(settings.getLayout(a)); assertNull(settings.getLayout(b));
+        assertTrue(b.renameTo(image));
+        LibraryArchive.restore(settings,new ByteArrayInputStream(zip.toByteArray()));
+        assertNotNull(settings.getLayout(image)); assertNull(settings.getLayout(a));
+    }
+
+    @Test public void invalidNeighborsAndMissingFace() throws Exception {
+        File dir = image.getParentFile();
+        assertTrue(new File(dir,"empty.png").createNewFile());
+        assertTrue(new File(dir,"bad.ttf").createNewFile());
+        CaptionDocument doc = new CaptionDocument(); doc.add(""); settings.saveLayout(image,doc.layout());
+        new AssetUpdater.LoadAssetsThread(settings.getContext()).run();
+        assertTrue(net.gsantner.memetastic.data.MemeData.getFonts().size() > 2);
+        File backup = new File(dir,"check.zip");
+        try (OutputStream out = new FileOutputStream(backup)) { assertEquals(2,LibraryArchive.write(settings,out)); }
+        try (ZipFile zip = new ZipFile(backup)) {
+            assertEquals(3,zip.size());
+            String manifest = new String(bytes(zip,zip.getEntry("manifest.json")),"UTF-8");
+            assertTrue(manifest.contains("OpenSans.ttf"));
         }
     }
 

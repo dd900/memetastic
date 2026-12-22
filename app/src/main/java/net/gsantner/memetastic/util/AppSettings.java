@@ -40,7 +40,6 @@ import io.github.dd900.memerrific.BuildConfig;
 import io.github.dd900.memerrific.R;
 
 public class AppSettings extends SharedPreferencesPropertyBackend {
-    private static final int MAX_FAVS = 50;
 
     //#####################
     //## Methods
@@ -54,17 +53,9 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         return new AppSettings(App.get());
     }
 
-    // Adds a String to a String array and cuts of the last values to match a maximal size
-    private static String[] insertAndMaximize(String[] values, String value, int maxSize) {
-        List<String> list;
-        if (values == null)
-            list = new ArrayList<>();
-        else
-            list = new ArrayList<>(Arrays.asList(values));
+    private static String[] prepend(String[] values, String value) {
+        List<String> list = new ArrayList<>(Arrays.asList(values));
         list.add(0, value);
-        while (list.size() > maxSize) {
-            list.remove(maxSize - 1);
-        }
         return list.toArray(new String[list.size()]);
     }
 
@@ -99,7 +90,7 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     }
 
     public void appendFavoriteMeme(String filepath) {
-        String[] memes = insertAndMaximize(getFavoriteMemeTemplates(), filepath, MAX_FAVS);
+        String[] memes = prepend(getFavoriteMemeTemplates(), filepath);
         setFavoriteMemes(memes);
     }
 
@@ -142,8 +133,7 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     }
 
     private void appendHiddenMeme(String filepath) {
-        String[] hiddenMeme = insertAndMaximize(getHiddenMemesTemplate(),
-                filepath, MAX_FAVS);
+        String[] hiddenMeme = prepend(getHiddenMemesTemplate(), filepath);
         setHiddenMemes(hiddenMeme);
 
     }
@@ -187,6 +177,16 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
 
     private String layoutKey(File file) { return "caption-layout:" + file.getAbsolutePath(); }
 
+    private String receiptKey(File file) { return "library-import:" + file.getAbsolutePath(); }
+
+    public boolean wasImported(File file, String id) {
+        return id.equals(getDefaultPreferences().getString(receiptKey(file), null));
+    }
+
+    public void markImported(File file, String id) {
+        getDefaultPreferences().edit().putString(receiptKey(file),id).apply();
+    }
+
     public String getLayout(File file) {
         return getDefaultPreferences().getString(layoutKey(file), null);
     }
@@ -198,6 +198,9 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     public boolean changeTemplatePath(File file, File target) {
         if (file.equals(target)) return true;
         android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit().remove(layoutKey(file));
+        String receipt = getDefaultPreferences().getString(receiptKey(file), null);
+        edit.remove(receiptKey(file));
+        if (target != null) edit.putString(receiptKey(target), receipt);
         String layout = getLayout(file);
         if (target != null && layout != null) edit.putString(layoutKey(target), layout);
         for (int key : new int[]{R.string.pref_key__favourite_meme_templates, R.string.pref_key__hidden_meme_templates}) {

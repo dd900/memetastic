@@ -79,13 +79,18 @@ public final class TemplateFiles {
     private File publish(File stage, String name, String extension, File[] existing) throws IOException {
         File[] entries = folder.listFiles();
         if (entries == null) throw new IOException("Cannot list templates");
+        boolean ambiguous = false;
         for (File entry : entries) {
             if (isTemplate(entry) && entry.isFile() && entry.length() == stage.length() && identical(stage, entry)) {
                 check(entry);
-                if (existing != null) existing[0] = entry;
-                return null;
+                if (existing == null) return null;
+                ambiguous |= existing[0] != null;
+                existing[0] = entry;
+                if (entry.getName().equals(name)) return null;
             }
         }
+        if (ambiguous) throw new AmbiguousMatch();
+        if (existing != null && existing[0] != null) return null;
         String base = INVALID_NAME.matcher(name.replaceFirst("\\.[^.]*$", "")).replaceAll("_").trim();
         if (base.isEmpty() || base.startsWith(".") || base.length() > 60) base = fonts ? "Font" : "Template";
         File target = new File(folder, base + extension);
@@ -94,6 +99,8 @@ public final class TemplateFiles {
         if (!stage.renameTo(target)) throw new IOException("Cannot save template");
         return target;
     }
+
+    static final class AmbiguousMatch extends IOException { }
 
     static boolean identical(File a, File b) throws IOException {
         if (a.length() != b.length()) return false;

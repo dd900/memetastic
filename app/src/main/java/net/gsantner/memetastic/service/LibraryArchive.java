@@ -12,13 +12,6 @@ import java.util.zip.*;
 public final class LibraryArchive {
     static final int ITEM = 20 << 20, META = 4 << 20, TOTAL = 512 << 20, COUNT = 4096;
 
-    static String id(byte[] data) throws IOException {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(data);
-            return encode(digest);
-        } catch (NoSuchAlgorithmException e) { throw new IOException(e); }
-    }
-
     static int copy(InputStream in, OutputStream out, int max) throws IOException {
         byte[] buffer = new byte[16384];
         int count = 0, n;
@@ -29,7 +22,8 @@ public final class LibraryArchive {
         return count;
     }
 
-    public static void write(AppSettings settings, OutputStream out) throws IOException {
+    public static int write(AppSettings settings, OutputStream out) throws IOException {
+        int skipped = 0;
         File folder = settings.getTemplateDirectory();
         File[] files = folder.listFiles();
         if (files == null) throw new IOException("Library unavailable");
@@ -43,15 +37,26 @@ public final class LibraryArchive {
                 boolean font = name.matches(".+\\.(ttf|otf)");
                 if (!font && !name.matches(".+\\.(png|jpe?g|webp)")) continue;
                 if (!file.isFile() || !file.getCanonicalFile().equals(new File(folder.getCanonicalFile(), file.getName()))) throw new IOException("Invalid library entry");
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                try (InputStream in = new FileInputStream(file)) { copy(in, bytes, ITEM); }
-                String key = (font ? "fonts/" : "images/") + id(bytes.toByteArray());
-                if (written.add(key)) {
-                    if (written.size() >= COUNT || (remaining -= bytes.size()) < 0) throw new IOException("Library too large");
-                    zip.putNextEntry(new ZipEntry(key));
-                    bytes.writeTo(zip);
-                    zip.closeEntry();
-                }
+                if (file.length() > ITEM || name.matches("(?s).*[\\p{Cc}\\\\].*")) { skipped++; continue; }
+                File stage = File.createTempFile("export", ".part", settings.getContext().getCacheDir());
+                String key;
+                try {
+                    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                    try (InputStream in = new FileInputStream(file);
+                         OutputStream dest = new DigestOutputStream(new FileOutputStream(stage),digest)) {
+                        copy(in,dest,ITEM);
+                    }
+                    String extension = font ? FontFiles.extension(stage) : TemplateActions.imageType(stage);
+                    if (extension == null) { skipped++; continue; }
+                    key = (font ? "fonts/" : "images/") + encode(digest.digest());
+                    if (written.add(key)) {
+                        if (written.size() >= COUNT || (remaining -= stage.length()) < 0) throw new IOException("Library too large");
+                        zip.putNextEntry(new ZipEntry(key));
+                        try (InputStream in = new FileInputStream(stage)) { copy(in,zip,ITEM); }
+                        zip.closeEntry();
+                    }
+                } catch (NoSuchAlgorithmException e) { throw new IOException(e); }
+                finally { stage.delete(); }
                 if (font) fonts.put(file.getAbsolutePath(), key);
                 records.put(new JSONObject().put("key", key).put("name", file.getName()));
             }
@@ -76,7 +81,8 @@ public final class LibraryArchive {
                 doc.loadLayout(settings.getLayout(image));
                 for (CaptionDocument.Box box : doc.boxes()) {
                     String font = fonts.get(box.font);
-                    box.font = font != null ? font : "bundled/" + new File(box.font).getName();
+                    File face = new File(box.font);
+                    box.font = font != null ? font : "bundled/" + (bundled.equals(face.getParentFile()) && face.isFile() ? face.getName() : "OpenSans.ttf");
                 }
                 if (!doc.boxes().isEmpty()) item.put("layout", new JSONArray(doc.layout()));
             }
@@ -85,6 +91,7 @@ public final class LibraryArchive {
             zip.putNextEntry(new ZipEntry("manifest.json"));
             zip.write(manifest);
         } catch (JSONException e) { throw new IOException(e); }
+        return skipped;
     }
     private static String encode(byte[] digest) {
         return android.util.Base64.encodeToString(digest, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
@@ -186,7 +193,7 @@ public final class LibraryArchive {
                 String key = item.getString("key"), name = item.getString("name");
                 if (font != key.startsWith("fonts/")) continue;
                 try {
-                    File target = installed.get(key);
+                    File target = font ? installed.get(key) : null;
                     boolean added = false;
                     if (key.startsWith("bundled/")) {
                         target = new File(bundled,name);
@@ -198,10 +205,11 @@ public final class LibraryArchive {
                         }
                         added = target != null;
                         if (!added) target = existing[0];
-                        installed.put(key,target);
+                        if (font) installed.put(key,target);
                     }
                     if (added) result.added++;
                     if (!font) {
+                        boolean previous = !added && settings.wasImported(target,key);
                         CaptionDocument doc = layouts.get(i);
                         if (doc != null) {
                             for (CaptionDocument.Box box : doc.boxes()) {
@@ -211,14 +219,17 @@ public final class LibraryArchive {
                             }
                             String current = settings.getLayout(target);
                             if (current != null && !current.equals(doc.layout())) { result.conflicts++; continue; }
-                            if (current == null) settings.saveLayout(target,doc.layout());
+                            if (!previous && current == null) settings.saveLayout(target,doc.layout());
                         }
+                        if (previous) { result.skipped++; continue; }
                         String path = target.getPath();
                         if (item.getBoolean("favorite") && !settings.isFavorite(path)) settings.toggleFavorite(path);
                         if (item.getBoolean("hidden") && !settings.isHidden(path)) settings.toggleHiddenMeme(path);
+                        settings.markImported(target,key);
                     }
                     if (!added) result.skipped++;
-                } catch (IOException | RuntimeException failure) { result.failed++; }
+                } catch (TemplateFiles.AmbiguousMatch conflict) { result.conflicts++; }
+                catch (IOException | RuntimeException failure) { result.failed++; }
             }
         }
         return result;
