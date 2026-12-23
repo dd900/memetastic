@@ -105,6 +105,7 @@ public class MainActivity extends AppCompatActivity
     @BindView(R.id.bottom_navigation_bar)
     BottomNavigationView _bottomNav;
     private MenuItem _lastBottomMenuItem;
+    private MenuItem _hiddenMenuItem;
 
     @BindView(R.id.main__tabs)
     TabLayout _tabLayout;
@@ -171,6 +172,7 @@ public class MainActivity extends AppCompatActivity
         // Bind UI
         app = (App) getApplication();
         ButterKnife.bind(this);
+        _hiddenMenuItem = new android.support.v7.view.menu.MenuBuilder(this).add(0, R.id.nav_mode_hidden, 0, R.string.hidden);
 
         // Setup _toolbar
         setSupportActionBar(_toolbar);
@@ -257,16 +259,8 @@ public class MainActivity extends AppCompatActivity
 
     public TemplateActions templateActions() { return templates; }
 
-    public void updateHiddenNavOption() {
-        MenuItem hiddenItem = _bottomNav.getMenu().findItem(R.id.nav_mode_hidden);
-        for (String hidden : app.settings.getHiddenMemesTemplate()) {
-            MemeData.Image image = MemeData.findImage(new File(hidden));
-            if (image != null) {
-                hiddenItem.setVisible(true);
-                return;
-            }
-        }
-        hiddenItem.setVisible(false);
+    public void showHiddenTemplates() {
+        handleBarClick(_hiddenMenuItem);
     }
 
     @SuppressWarnings("ConstantConditions")
@@ -285,7 +279,8 @@ public class MainActivity extends AppCompatActivity
                 navItem = _bottomNav.getMenu().findItem(R.id.nav_mode_saved);
                 break;
             case 3:
-                navItem = _bottomNav.getMenu().findItem(R.id.nav_mode_hidden);
+                navItem = _hiddenMenuItem;
+                _bottomNav.getMenu().findItem(R.id.nav_more).setChecked(true);
                 break;
             case 4:
                 navItem = _bottomNav.getMenu().findItem(R.id.nav_more);
@@ -349,6 +344,9 @@ public class MainActivity extends AppCompatActivity
         List<MemeData.Image> imageList = null;
 
         switch (item.getItemId()) {
+            case R.id.nav_fonts:
+                startActivity(new Intent(this, FontsActivity.class));
+                return false;
             case R.id.action_add_template:
                 if (AppSettings.get().privateTemplates() || PermissionChecker.doIfPermissionGranted(this)) templates.choose();
                 return true;
@@ -636,7 +634,6 @@ public class MainActivity extends AppCompatActivity
                 }
                 case AppCast.ASSETS_LOADED.ACTION: {
                     selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);
-                    updateHiddenNavOption();
                     break;
                 }
             }

@@ -211,7 +211,6 @@ public class MemeItemAdapter extends RecyclerView.Adapter<MemeItemAdapter.ViewHo
                     case R.id.memeitemadapter__popup_menu__action_hide:
                         int position = holder.getAdapterPosition();
                         toggleHidden(holder, position);
-                        ((MainActivity) _activity).updateHiddenNavOption();
                         return true;
                     case R.id.memeitemadapter__popup_menu__action_title:
                         MemeData.Image image = (MemeData.Image) holder.imageView.getTag();

@@ -19,6 +19,7 @@ import net.gsantner.memetastic.util.AppSettings;
 import net.gsantner.opoc.format.markdown.SimpleMarkdownParser;
 import net.gsantner.opoc.preference.GsPreferenceFragmentCompat;
 import net.gsantner.opoc.util.ActivityUtils;
+import net.gsantner.opoc.util.ShareUtil;
 
 import java.io.*;
 import net.gsantner.memetastic.service.LibraryArchive;
@@ -59,6 +60,15 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
                     return true;
                 case R.string.pref_key__manage_fonts:
                     startActivity(new Intent(getActivity(), FontsActivity.class));
+                    return true;
+                case R.string.pref_key__hidden_templates:
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).showHiddenTemplates();
+                        return true;
+                    }
+                    return false;
+                case R.string.pref_key__more_info__copy_build_information:
+                    new ShareUtil(getContext()).setClipboard(preference.getSummary());
                     return true;
                 case R.string.pref_key__more_info__app: {
                     _cu.openWebpageInExternalBrowser(getString(R.string.app_web_url));
@@ -129,6 +139,21 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         Preference app = findPreference(R.string.pref_key__more_info__app);
         app.setIcon(R.drawable.ic_launcher);
         app.setSummary("dd900 · " + _cu.getAppVersionName() + "\n" + _cu.getPackageIdReal());
+        findPreference(R.string.pref_key__hidden_templates).setVisible(getActivity() instanceof MainActivity);
+        Preference build = findPreference(R.string.pref_key__more_info__copy_build_information);
+        String summary = String.format(java.util.Locale.getDefault(), "<b>Package:</b> %s<br/><b>Version:</b> v%s (%d)",
+                _cu.getPackageIdReal(), _cu.getAppVersionName(), _cu.bcint("VERSION_CODE", 0));
+        String value = _cu.bcstr("FLAVOR", "");
+        if (!value.isEmpty()) summary += "<br/><b>Flavor:</b> " + value.replace("flavor", "");
+        value = _cu.bcstr("BUILD_TYPE", "");
+        if (!value.isEmpty()) summary += " (" + value + ")";
+        value = _cu.bcstr("BUILD_DATE", "");
+        if (!value.isEmpty()) summary += "<br/><b>Build date:</b> " + value;
+        value = _cu.getAppInstallationSource();
+        if (!value.isEmpty()) summary += "<br/><b>ISource:</b> " + value;
+        value = _cu.bcstr("GITHASH", "");
+        if (!value.isEmpty()) summary += "<br/><b>VCS Hash:</b> " + value;
+        build.setSummary(_cu.htmlToSpanned(summary));
     }
 
     private static final int ARCHIVE = 917;

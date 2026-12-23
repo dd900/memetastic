@@ -29,6 +29,46 @@ public class IdentityTest {
         assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity().getAction());
     }
 
+    @Test public void morePageRestoresIconsCategoriesAndBuildInfoCopy() {
+        MoreInfoActivity activity = Robolectric.buildActivity(MoreInfoActivity.class).setup().get();
+        activity.getSupportFragmentManager().executePendingTransactions();
+        MoreInfoFragment more = (MoreInfoFragment) activity.getSupportFragmentManager().getFragments().get(0);
+        android.support.v7.preference.Preference settings = more.findPreference("pref_key__more_info__settings");
+        assertNotNull(settings.getIcon());
+        android.support.v7.preference.Preference build = more.findPreference("pref_key__more_info__copy_build_information");
+        assertNotNull(build);
+        assertNotNull(build.getIcon());
+        assertTrue(build.getSummary().toString().contains("io.github.dd900.memerrific"));
+        assertTrue(more.getPreferenceScreen().getPreferenceCount() < 12);
+        assertTrue(more.onPreferenceTreeClick(build));
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        assertEquals(build.getSummary().toString(), clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+    }
+
+    @Test public void bottomFontsShortcutOpensFontManager() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
+        int id = activity.getResources().getIdentifier("nav_fonts", "id", activity.getPackageName());
+        assertNotEquals(0, id);
+        android.view.MenuItem fonts = nav.getMenu().findItem(id);
+        assertNotNull(fonts.getIcon());
+        assertFalse(activity.onNavigationItemSelected(fonts));
+        android.content.Intent intent = org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity();
+        assertEquals(FontsActivity.class.getName(), intent.getComponent().getClassName());
+    }
+
+    @Test public void hiddenTemplatesRemainReachableFromMore() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
+        nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
+        MoreInfoFragment more = (MoreInfoFragment) activity.getSupportFragmentManager().findFragmentById(io.github.dd900.memerrific.R.id.main__more_info_fragment);
+        assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__hidden_templates")));
+        assertEquals(activity.getString(io.github.dd900.memerrific.R.string.hidden), activity._toolbar.getTitle().toString());
+        assertEquals(android.view.View.VISIBLE, activity._placeholder.getVisibility());
+        nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
+        assertEquals(android.view.View.VISIBLE, activity._moreInfoContainer.getVisibility());
+    }
+
     @Test public void freshStartOffline() throws Exception {
         Application app = RuntimeEnvironment.getApplication();
         assertEquals("io.github.dd900.memerrific", app.getPackageName());

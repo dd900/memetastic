@@ -195,6 +195,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="transfer_done">Added: %1$d · Skipped: %2$d · Conflicts: %3$d · Failed: %4$d</string>
     <string name="transfer_busy">Transferring library…</string>
     <string name="manage_fonts">Fonts</string>
+    <string name="copy_build_information">Copy build information</string>
     <string name="font_folder">Custom fonts folder</string>
     <string name="internal_fonts">Internal app storage · fonts</string>
     <string name="add_font">Add fonts</string>

@@ -9,6 +9,7 @@ You should have received a copy of the CC0 legalcode along with this
 work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <resources>
+    <item type="id" name="nav_mode_hidden" />
     <string name="app_name_real">Memerrific</string>
     <string name="app_name" translatable="false">@string/app_name_real</string>
     <string name="app_license_name" translatable="false">GNU General Public License, Version 3.0</string>
@@ -100,6 +101,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="pref_key__library_transfer" translatable="false">pref_key__library_transfer</string>
     <string name="pref_key__font_directory" translatable="false">pref_key__font_directory</string>
     <string name="pref_key__manage_fonts" translatable="false">pref_key__manage_fonts</string>
+    <string name="pref_key__hidden_templates" translatable="false">pref_key__hidden_templates</string>
     <string name="upstream_url" translatable="false">https://github.com/gsantner/memetastic</string>
     <string name="pref_key__credits" translatable="false">pref_key__credits</string>
     <string name="pref_key__privacy" translatable="false">pref_key__privacy</string>
