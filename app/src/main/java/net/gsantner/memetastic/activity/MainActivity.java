@@ -173,7 +173,7 @@ public class MainActivity extends AppCompatActivity
         // Bind UI
         app = (App) getApplication();
         ButterKnife.bind(this);
-        _hiddenMenuItem = new android.support.v7.view.menu.MenuBuilder(this).add(0, R.id.nav_mode_hidden, 0, R.string.hidden);
+        _hiddenMenuItem = new android.support.v7.view.menu.MenuBuilder(this).add(0, R.id.nav_mode_hidden, 0, R.string.hidden_templates);
 
         // Setup _toolbar
         setSupportActionBar(_toolbar);
@@ -420,7 +420,7 @@ public class MainActivity extends AppCompatActivity
                         imageList.add(image);
                     }
                 }
-                _toolbar.setTitle(R.string.hidden);
+                _toolbar.setTitle(R.string.hidden_templates);
                 break;
             }
             case R.id.nav_more: {

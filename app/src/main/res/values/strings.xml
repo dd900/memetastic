@@ -20,6 +20,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="favs">Favs</string>
     <string name="create">Create</string>
     <string name="hidden">Hidden</string>
+    <string name="hidden_templates">Hidden Templates</string>
     <string name="rows_with_title">Rows with title</string>
     <string name="picture_grid">Picture Grid</string>
     <string name="get_picture_from_gallery">Get picture from Gallery</string>

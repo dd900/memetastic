@@ -95,8 +95,9 @@ public class IdentityTest {
         android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
         nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
         MoreInfoFragment more = (MoreInfoFragment) activity.getSupportFragmentManager().findFragmentById(io.github.dd900.memerrific.R.id.main__more_info_fragment);
+        assertEquals("Hidden Templates", more.findPreference("pref_key__hidden_templates").getTitle().toString());
         assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__hidden_templates")));
-        assertEquals(activity.getString(io.github.dd900.memerrific.R.string.hidden), activity._toolbar.getTitle().toString());
+        assertEquals("Hidden Templates", activity._toolbar.getTitle().toString());
         assertEquals(android.view.View.VISIBLE, activity._placeholder.getVisibility());
         nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
         assertEquals(android.view.View.VISIBLE, activity._moreInfoContainer.getVisibility());
