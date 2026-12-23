@@ -98,7 +98,6 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="pref_key__more_info__contributors_public_info" translatable="false">pref_key__more_info__contributors_public_info</string>
     <string name="pref_key__more_info__copy_build_information" translatable="false">pref_key__more_info__copy_build_information</string>
     <string name="pref_key__template_directory" translatable="false">pref_key__template_directory</string>
-    <string name="pref_key__library_transfer" translatable="false">pref_key__library_transfer</string>
     <string name="pref_key__font_directory" translatable="false">pref_key__font_directory</string>
     <string name="pref_key__hidden_templates" translatable="false">pref_key__hidden_templates</string>
     <string name="upstream_url" translatable="false">https://github.com/gsantner/memetastic</string>

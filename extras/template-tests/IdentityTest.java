@@ -23,8 +23,7 @@ public class IdentityTest {
         assertTrue(more.findPreference("pref_key__credits").getSummary().toString().contains("Gregor Santner"));
         assertNotNull(more.findPreference("pref_key__more_info__project_license"));
         assertNull(more.findPreference("pref_key__manage_fonts"));
-        assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__library_transfer")));
-        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity().getAction());
+        assertNull(more.findPreference("pref_key__library_transfer"));
     }
 
     @Test public void morePageRestoresIconsCategoriesAndBuildInfoCopy() {
@@ -93,12 +92,14 @@ public class IdentityTest {
     @Test public void hiddenTemplatesRemainReachableFromMore() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
+        nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_mode_saved);
         nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
         MoreInfoFragment more = (MoreInfoFragment) activity.getSupportFragmentManager().findFragmentById(io.github.dd900.memerrific.R.id.main__more_info_fragment);
         assertEquals("Hidden Templates", more.findPreference("pref_key__hidden_templates").getTitle().toString());
         assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__hidden_templates")));
         assertEquals("Hidden Templates", activity._toolbar.getTitle().toString());
         assertEquals(android.view.View.VISIBLE, activity._placeholder.getVisibility());
+        assertEquals("No hidden templates.\nLong-press a template and tap Hide.", activity._emptylistText.getText().toString());
         nav.setSelectedItemId(io.github.dd900.memerrific.R.id.nav_more);
         assertEquals(android.view.View.VISIBLE, activity._moreInfoContainer.getVisibility());
     }

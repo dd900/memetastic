@@ -177,16 +177,6 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
 
     private String layoutKey(File file) { return "caption-layout:" + file.getAbsolutePath(); }
 
-    private String receiptKey(File file) { return "library-import:" + file.getAbsolutePath(); }
-
-    public boolean wasImported(File file, String id) {
-        return id.equals(getDefaultPreferences().getString(receiptKey(file), null));
-    }
-
-    public void markImported(File file, String id) {
-        getDefaultPreferences().edit().putString(receiptKey(file),id).apply();
-    }
-
     public String getLayout(File file) {
         return getDefaultPreferences().getString(layoutKey(file), null);
     }
@@ -198,9 +188,6 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     public boolean changeTemplatePath(File file, File target) {
         if (file.equals(target)) return true;
         android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit().remove(layoutKey(file));
-        String receipt = getDefaultPreferences().getString(receiptKey(file), null);
-        edit.remove(receiptKey(file));
-        if (target != null) edit.putString(receiptKey(target), receipt);
         String layout = getLayout(file);
         if (target != null && layout != null) edit.putString(layoutKey(target), layout);
         for (int key : new int[]{R.string.pref_key__favourite_meme_templates, R.string.pref_key__hidden_meme_templates}) {

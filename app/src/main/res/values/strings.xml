@@ -107,6 +107,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="delete_meme__appspecific">Delete meme</string>
     <string name="no_favourites_description__appspecific">No favourites yet.\nUse the star button of a meme template to add it to the favourites.</string>
     <string name="no_custom_templates_description__appspecific">Choose ⋮ → Add template. Current folder: %1$s</string>
+    <string name="no_hidden_templates">No hidden templates.\nLong-press a template and tap %1$s.</string>
     <string name="no_memes_saved_description__appspecific">No memes saved yet.\nUse the top save button after editing a meme.</string>
     <string name="default_mode_description_description__appspecific">Default Mode to open at startup (Create, Favs or Saved)</string>
     <string name="press_back_again_to_stop_editing__appspecific">Press back again to stop editing this meme. Meme will be lost if it is not already saved.</string>
@@ -191,10 +192,6 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="folder_hint">Choose an existing folder or enter its full path. Supported files in it will appear in the app. Changing folders does not move files.</string>
     <string name="reset_folder">Use default</string>
     <string name="folder_error">Choose a different, writable folder in shared storage.</string>
-    <string name="library_transfer">Import library</string>
-    <string name="transfer_failed">Transfer failed. Check the library, file size and storage access. Do not uninstall the old app.</string>
-    <string name="transfer_done">Added: %1$d · Skipped: %2$d · Conflicts: %3$d · Failed: %4$d</string>
-    <string name="transfer_busy">Transferring library…</string>
     <string name="manage_fonts">Fonts</string>
     <string name="copy_build_information">Copy build information</string>
     <string name="font_folder">Custom fonts folder</string>
@@ -217,7 +214,6 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="default_font_label">Default · %1$s</string>
     <string name="custom_font_label">Custom · %1$s</string>
     <string name="font_sample">The quick brown fox 0123456789</string>
-    <string name="transfer_confirm">Import templates, fonts, favorites, hidden items and layouts from this backup into the current folders? Existing files and layouts will be kept.</string>
     <string name="fork_credits">Credits · Original project</string>
     <string name="fork_attribution">Memerrific is based on MemeTastic by its developers and contributors. Copyright © 2016–2023 Gregor Santner. This fork is independently modified by dd900. The original developers are not affiliated with, responsible for or endorsing it.\nhttps://github.com/gsantner/memetastic</string>
     <string name="fork_privacy">Offline use and privacy</string>

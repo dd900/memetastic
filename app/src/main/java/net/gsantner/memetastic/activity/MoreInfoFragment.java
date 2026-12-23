@@ -11,8 +11,6 @@
 package net.gsantner.memetastic.activity;
 
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.support.v7.preference.Preference;
 
 import net.gsantner.memetastic.util.AppSettings;
@@ -21,9 +19,7 @@ import net.gsantner.opoc.preference.GsPreferenceFragmentCompat;
 import net.gsantner.opoc.util.ActivityUtils;
 import net.gsantner.opoc.util.ShareUtil;
 
-import java.io.*;
-import net.gsantner.memetastic.service.LibraryArchive;
-import android.widget.Toast;
+import java.io.IOException;
 
 import io.github.dd900.memerrific.R;
 
@@ -55,9 +51,6 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         ActivityUtils au = new ActivityUtils(getActivity());
         if (isAdded() && preference.hasKey()) {
             switch (keyToStringResId(preference)) {
-                case R.string.pref_key__library_transfer:
-                    chooseArchive();
-                    return true;
                 case R.string.pref_key__hidden_templates:
                     if (getActivity() instanceof MainActivity) {
                         ((MainActivity) getActivity()).showHiddenTemplates();
@@ -151,44 +144,5 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
         value = _cu.bcstr("GITHASH", "");
         if (!value.isEmpty()) summary += "<br/><b>VCS Hash:</b> " + value;
         build.setSummary(_cu.htmlToSpanned(summary));
-    }
-
-    private static final int ARCHIVE = 917;
-
-    private void chooseArchive() {
-        try {
-            String action = android.os.Build.VERSION.SDK_INT >= 19 ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT;
-            startActivityForResult(new Intent(action).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE), ARCHIVE);
-        } catch (android.content.ActivityNotFoundException missing) {
-            Toast.makeText(getActivity(), R.string.transfer_failed, Toast.LENGTH_LONG).show();
-        }
-    }
-
-    @Override public void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == ARCHIVE && result == android.app.Activity.RESULT_OK && data != null
-                && data.getData() != null && "content".equals(data.getData().getScheme())) {
-            new android.support.v7.app.AlertDialog.Builder(getActivity()).setMessage(R.string.transfer_confirm)
-                    .setNegativeButton(android.R.string.cancel,null)
-                    .setPositiveButton(R.string.library_transfer,(d,w) -> transfer(data.getData())).show();
-        }
-    }
-
-    private void transfer(Uri uri) {
-        Context app = getActivity().getApplicationContext();
-        Toast.makeText(app, R.string.transfer_busy, Toast.LENGTH_SHORT).show();
-        android.os.AsyncTask.execute(() -> {
-            String message;
-            try (InputStream in = app.getContentResolver().openInputStream(uri)) {
-                if (in == null) throw new IOException();
-                LibraryArchive.Result counts = LibraryArchive.restore(AppSettings.get(), in);
-                new net.gsantner.memetastic.service.AssetUpdater.LoadAssetsThread(app).run();
-                message = app.getString(R.string.transfer_done, counts.added, counts.skipped, counts.conflicts, counts.failed);
-            } catch (IOException | RuntimeException failure) {
-                message = app.getString(R.string.transfer_failed);
-            }
-            String result = message;
-            new android.os.Handler(app.getMainLooper()).post(() -> Toast.makeText(app, result, Toast.LENGTH_LONG).show());
-        });
     }
 }

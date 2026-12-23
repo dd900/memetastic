@@ -412,6 +412,7 @@ public class MainActivity extends AppCompatActivity
 
             case R.id.nav_mode_hidden: {
                 _currentMainMode = 3;
+                _emptylistText.setText(getString(R.string.no_hidden_templates, getString(R.string.hide)));
                 imageList = new ArrayList<>();
 
                 for (String hidden : app.settings.getHiddenMemesTemplate()) {
