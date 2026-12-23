@@ -33,7 +33,20 @@ public class FontsActivity extends AppCompatActivity {
         root.addView(add, -1, -2);
         list = new ListView(this);
         list.setOnItemClickListener((parent, view, index, id) -> menu(((MemeData.Font) parent.getItemAtPosition(index)).fullPath));
-        root.addView(list);
+        root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+        android.support.design.widget.BottomNavigationView nav = (android.support.design.widget.BottomNavigationView)
+                getLayoutInflater().inflate(R.layout.bottom_navigation, root, false);
+        nav.setSelectedItemId(R.id.nav_fonts);
+        nav.setOnNavigationItemSelectedListener(item -> {
+            if (item.getItemId() != R.id.nav_fonts) {
+                startActivity(new Intent(this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(MainActivity.BOTTOM_NAV_TARGET, item.getItemId()));
+                finish();
+            }
+            return false;
+        });
+        root.addView(nav);
         setContentView(root);
         if (state == null) actions.receiveShare();
         if (MemeData.isReady()) refresh();

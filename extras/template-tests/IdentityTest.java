@@ -57,6 +57,41 @@ public class IdentityTest {
         assertEquals(FontsActivity.class.getName(), intent.getComponent().getClassName());
     }
 
+    @Test public void fontsShowsBottomNavigationAndCanSwitchTabs() {
+        FontsActivity activity = Robolectric.buildActivity(FontsActivity.class).setup().get();
+        android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
+        assertNotNull(nav);
+        assertEquals(io.github.dd900.memerrific.R.id.nav_fonts, nav.getSelectedItemId());
+        for (int target : new int[]{io.github.dd900.memerrific.R.id.nav_mode_create,
+                io.github.dd900.memerrific.R.id.nav_mode_favs, io.github.dd900.memerrific.R.id.nav_mode_saved,
+                io.github.dd900.memerrific.R.id.nav_more}) {
+            FontsActivity screen = Robolectric.buildActivity(FontsActivity.class).setup().get();
+            android.support.design.widget.BottomNavigationView bar = screen.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);
+            bar.setSelectedItemId(target);
+            android.content.Intent intent = org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(screen).getNextStartedActivity();
+            assertEquals(MainActivity.class.getName(), intent.getComponent().getClassName());
+            assertEquals(target, intent.getIntExtra("bottom_navigation_target", 0));
+            assertTrue(screen.isFinishing());
+        }
+    }
+
+    @Test public void navigationFromFontsSelectsRequestedTab() {
+        android.content.Intent intent = new android.content.Intent(RuntimeEnvironment.getApplication(), MainActivity.class)
+                .putExtra("bottom_navigation_target", io.github.dd900.memerrific.R.id.nav_mode_favs);
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class, intent).setup().get();
+        assertEquals(io.github.dd900.memerrific.R.id.nav_mode_favs, activity._bottomNav.getSelectedItemId());
+        assertEquals(activity.getString(io.github.dd900.memerrific.R.string.favs), activity._toolbar.getTitle().toString());
+        activity.onNewIntent(new android.content.Intent().putExtra("bottom_navigation_target", io.github.dd900.memerrific.R.id.nav_more));
+        assertEquals(io.github.dd900.memerrific.R.id.nav_more, activity._bottomNav.getSelectedItemId());
+        assertEquals(android.view.View.VISIBLE, activity._moreInfoContainer.getVisibility());
+        for (int target : new int[]{io.github.dd900.memerrific.R.id.nav_mode_create,
+                io.github.dd900.memerrific.R.id.nav_mode_favs, io.github.dd900.memerrific.R.id.nav_mode_saved,
+                io.github.dd900.memerrific.R.id.nav_more}) {
+            activity.onNewIntent(new android.content.Intent().putExtra("bottom_navigation_target", target));
+            assertEquals(target, activity._bottomNav.getSelectedItemId());
+        }
+    }
+
     @Test public void hiddenTemplatesRemainReachableFromMore() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         android.support.design.widget.BottomNavigationView nav = activity.findViewById(io.github.dd900.memerrific.R.id.bottom_navigation_bar);

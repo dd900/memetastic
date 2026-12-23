@@ -153,6 +153,7 @@ public class MainActivity extends AppCompatActivity
     private String _currentSearch = "";
 
     private static final String BOTTOM_NAV_POSITION = "bottom_nav_position";
+    static final String BOTTOM_NAV_TARGET = "bottom_navigation_target";
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -249,6 +250,22 @@ public class MainActivity extends AppCompatActivity
         templates.receiveShare();
 
         _bottomNav.setOnNavigationItemSelectedListener(this);
+        selectRequestedBottomTab(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        selectRequestedBottomTab(intent);
+    }
+
+    private void selectRequestedBottomTab(Intent intent) {
+        int target = intent.getIntExtra(BOTTOM_NAV_TARGET, 0);
+        if (target == R.id.nav_mode_create || target == R.id.nav_mode_favs
+                || target == R.id.nav_mode_saved || target == R.id.nav_more) {
+            _bottomNav.setSelectedItemId(target);
+            intent.removeExtra(BOTTOM_NAV_TARGET);
+        }
     }
 
     @Override
@@ -364,7 +381,7 @@ public class MainActivity extends AppCompatActivity
 
             case R.id.nav_mode_create: {
                 _currentMainMode = 0;
-                selectTab(app.settings.getLastSelectedTab(), app.settings.getDefaultMainMode());
+                selectTab(app.settings.getLastSelectedTab(), 0);
                 _toolbar.setTitle(R.string.app_name);
                 break;
             }
