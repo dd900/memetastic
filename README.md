@@ -8,9 +8,9 @@ An Android meme editor maintained by [dd900](https://github.com/dd900). No ads o
 
 ## Install
 
-Download [Memerrific-2.0.0.apk](https://github.com/dd900/memetastic/releases/download/v2.0.0/Memerrific-2.0.0.apk) from [GitHub Releases](https://github.com/dd900/memetastic/releases/latest) and open it on Android. The app uses an orange grin on black.
+Download [Memerrific-2.0.0.apk](https://github.com/dd900/memetastic/releases/download/v2.0.0/Memerrific-2.0.0.apk) from [GitHub Releases](https://github.com/dd900/memetastic/releases/latest) and open it on Android.
 
-**Switching from a Memerrific debug build?** Android cannot install the release over a debug build signed with a different key. Keep copies of your original templates and fonts outside the app before uninstalling. Uninstalling removes private files, saved layouts, favorites and settings. Changing the storage folder does not move files. The original MemeTastic app can stay installed.
+The original MemeTastic app can stay installed.
 
 ## What’s new in 2.0.0
 
