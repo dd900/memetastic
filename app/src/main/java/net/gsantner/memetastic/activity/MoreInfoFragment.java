@@ -58,9 +58,6 @@ public class MoreInfoFragment extends GsPreferenceFragmentCompat<AppSettings> {
                 case R.string.pref_key__library_transfer:
                     chooseArchive();
                     return true;
-                case R.string.pref_key__manage_fonts:
-                    startActivity(new Intent(getActivity(), FontsActivity.class));
-                    return true;
                 case R.string.pref_key__hidden_templates:
                     if (getActivity() instanceof MainActivity) {
                         ((MainActivity) getActivity()).showHiddenTemplates();

@@ -22,9 +22,7 @@ public class IdentityTest {
         assertTrue(more.findPreference("pref_key__privacy").getSummary().toString().contains("offline"));
         assertTrue(more.findPreference("pref_key__credits").getSummary().toString().contains("Gregor Santner"));
         assertNotNull(more.findPreference("pref_key__more_info__project_license"));
-        assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__manage_fonts")));
-        android.content.Intent intent = org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity();
-        assertEquals(FontsActivity.class.getName(),intent.getComponent().getClassName());
+        assertNull(more.findPreference("pref_key__manage_fonts"));
         assertTrue(more.onPreferenceTreeClick(more.findPreference("pref_key__library_transfer")));
         assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,org.robolectric.shadow.api.Shadow.<org.robolectric.shadows.ShadowActivity>extract(activity).getNextStartedActivity().getAction());
     }

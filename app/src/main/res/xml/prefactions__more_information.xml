@@ -4,7 +4,6 @@
 
     <Preference android:key="@string/pref_key__more_info__app" android:title="@string/app_name" />
     <Preference android:icon="@drawable/ic_settings_black_24dp" android:key="@string/pref_key__more_info__settings" android:title="@string/settings" />
-    <Preference android:icon="@drawable/ic_title_black_24dp" android:key="@string/pref_key__manage_fonts" android:title="@string/manage_fonts" />
     <Preference android:icon="@drawable/ic_photo_library_black_24dp" android:key="@string/pref_key__library_transfer" android:title="@string/library_transfer" />
     <Preference android:icon="@drawable/ic_remove_circle_black_24dp" android:key="@string/pref_key__hidden_templates" android:title="@string/hidden" />
     <Preference android:icon="@drawable/ic_info_black_24dp" android:key="@string/pref_key__whats_new" android:title="@string/fork_changes" />
