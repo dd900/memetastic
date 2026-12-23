@@ -21,17 +21,19 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="io.github.gsantner.memetastic"
+    package="io.github.dd900.memerrific"
     android:installLocation="auto"
     tools:ignore="GoogleAppIndexingWarning">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
 
     <application
         android:name="net.gsantner.memetastic.App"
         android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_memerrific"
+        android:roundIcon="@mipmap/ic_memerrific"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
@@ -40,6 +42,20 @@
         <meta-data
             android:name="android.max_aspect"
             android:value="2.1" />
+
+        <activity android:name="net.gsantner.memetastic.activity.FontsActivity"
+            android:label="@string/manage_fonts" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="font/*" />
+                <data android:mimeType="application/x-font-ttf" />
+                <data android:mimeType="application/x-font-opentype" />
+                <data android:mimeType="application/vnd.ms-opentype" />
+                <data android:mimeType="application/font-sfnt" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name="android.support.v4.content.FileProvider"
@@ -55,12 +71,19 @@
         <activity
             android:name="net.gsantner.memetastic.activity.MainActivity"
             android:icon="@drawable/ic_launcher"
+            android:roundIcon="@drawable/ic_launcher"
             android:label="@string/app_name"
             android:theme="@style/AppTheme.NoActionBar">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 
@@ -77,7 +100,6 @@
                 android:value="net.gsantner.memetastic.activity.MainActivity" />
 
             <intent-filter>
-                <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <action android:name="android.intent.action.EDIT" />
                 <data android:mimeType="image/*" />

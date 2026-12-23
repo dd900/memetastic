@@ -1,5 +1,12 @@
-### Ongoing
-- See [Discussions](https://github.com/gsantner/memetastic/discussions), [Issues](https://github.com/gsantner/memetastic/issues) and [Project page](https://github.com/gsantner/memetastic) to see what is going on.
+### Memerrific 2.0.0
+- Changed: Orange grin app icon, Fonts in the bottom navigation and Hidden Templates under More with instructions for hiding templates.
+- Added: A font library with previews, a default font and a separate storage folder.
+- Added: Import images and fonts from files, Android shares or direct HTTPS links. Only confirmed URL imports need internet access. No uploads or analytics.
+- Added: Move, rotate, resize and style individual captions. Undo changes and reuse layouts without saving words.
+- Changed: Save to the exact folder selected. Templates and fonts default to private storage; indexes stay private.
+- Changed: New package io.github.dd900.memerrific. Import template images and fonts directly instead of restoring a library ZIP.
+
+### Original MemeTastic history
 
 ### v1.7 ([Details](https://github.com/gsantner/memetastic/blob/master/NEWS.md#memetastic-v17---rotation-gesture-for-imageviewer))  
 - Translate app into more languages

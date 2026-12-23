@@ -52,7 +52,6 @@ import android.support.v7.widget.RecyclerView;
 import android.support.v7.widget.SearchView;
 import android.support.v7.widget.Toolbar;
 import android.text.TextUtils;
-import android.util.Base64;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -81,14 +80,12 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class MainActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener, ViewPager.OnPageChangeListener, BottomNavigationView.OnNavigationItemSelectedListener {
@@ -108,6 +105,7 @@ public class MainActivity extends AppCompatActivity
     @BindView(R.id.bottom_navigation_bar)
     BottomNavigationView _bottomNav;
     private MenuItem _lastBottomMenuItem;
+    private MenuItem _hiddenMenuItem;
 
     @BindView(R.id.main__tabs)
     TabLayout _tabLayout;
@@ -151,9 +149,11 @@ public class MainActivity extends AppCompatActivity
     private long _lastInfoBarTextShownAt = 0;
     private SearchView _searchView;
     private MenuItem _searchItem;
+    private TemplateActions templates;
     private String _currentSearch = "";
 
     private static final String BOTTOM_NAV_POSITION = "bottom_nav_position";
+    static final String BOTTOM_NAV_TARGET = "bottom_navigation_target";
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -173,6 +173,7 @@ public class MainActivity extends AppCompatActivity
         // Bind UI
         app = (App) getApplication();
         ButterKnife.bind(this);
+        _hiddenMenuItem = new android.support.v7.view.menu.MenuBuilder(this).add(0, R.id.nav_mode_hidden, 0, R.string.hidden_templates);
 
         // Setup _toolbar
         setSupportActionBar(_toolbar);
@@ -230,7 +231,8 @@ public class MainActivity extends AppCompatActivity
         try {
             if (_appSettings.isAppCurrentVersionFirstStart(true)) {
                 SimpleMarkdownParser smp = SimpleMarkdownParser.get().setDefaultSmpFilter(SimpleMarkdownParser.FILTER_ANDROID_TEXTVIEW);
-                String html = "";
+                String html = "<big>Memerrific · dd900</big><br/>" + getString(R.string.fork_attribution)
+                        + "<br/><br/>" + getString(R.string.fork_network) + "<br/><br/>";
                 html += smp.parse(getString(R.string.copyright_license_text_official).replace("\n", "  \n"), "").getHtml();
                 html += "<br/><br/><br/><big><big>" + getString(R.string.changelog) + "</big></big><br/>" + smp.parse(getResources().openRawResource(R.raw.changelog), "", SimpleMarkdownParser.FILTER_ANDROID_TEXTVIEW, SimpleMarkdownParser.FILTER_CHANGELOG);
                 html += "<br/><br/><br/><big><big>" + getString(R.string.licenses) + "</big></big><br/>" + smp.parse(getResources().openRawResource(R.raw.licenses_3rd_party), "").getHtml();
@@ -244,23 +246,38 @@ public class MainActivity extends AppCompatActivity
 
         new AssetUpdater.LoadAssetsThread(this).start();
 
-        if (PermissionChecker.doIfPermissionGranted(this)) {
-            ContextUtils.checkForAssetUpdates(this);
-        }
+        templates = new TemplateActions(this);
+        templates.receiveShare();
 
         _bottomNav.setOnNavigationItemSelectedListener(this);
+        selectRequestedBottomTab(getIntent());
     }
 
-    public void updateHiddenNavOption() {
-        MenuItem hiddenItem = _bottomNav.getMenu().findItem(R.id.nav_mode_hidden);
-        for (String hidden : app.settings.getHiddenMemesTemplate()) {
-            MemeData.Image image = MemeData.findImage(new File(hidden));
-            if (image != null) {
-                hiddenItem.setVisible(true);
-                return;
-            }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        selectRequestedBottomTab(intent);
+    }
+
+    private void selectRequestedBottomTab(Intent intent) {
+        int target = intent.getIntExtra(BOTTOM_NAV_TARGET, 0);
+        if (target == R.id.nav_mode_create || target == R.id.nav_mode_favs
+                || target == R.id.nav_mode_saved || target == R.id.nav_more) {
+            _bottomNav.setSelectedItemId(target);
+            intent.removeExtra(BOTTOM_NAV_TARGET);
         }
-        hiddenItem.setVisible(false);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (templates != null) templates.dismiss();
+        super.onDestroy();
+    }
+
+    public TemplateActions templateActions() { return templates; }
+
+    public void showHiddenTemplates() {
+        handleBarClick(_hiddenMenuItem);
     }
 
     @SuppressWarnings("ConstantConditions")
@@ -279,7 +296,8 @@ public class MainActivity extends AppCompatActivity
                 navItem = _bottomNav.getMenu().findItem(R.id.nav_mode_saved);
                 break;
             case 3:
-                navItem = _bottomNav.getMenu().findItem(R.id.nav_mode_hidden);
+                navItem = _hiddenMenuItem;
+                _bottomNav.getMenu().findItem(R.id.nav_more).setChecked(true);
                 break;
             case 4:
                 navItem = _bottomNav.getMenu().findItem(R.id.nav_more);
@@ -309,17 +327,6 @@ public class MainActivity extends AppCompatActivity
             recreate();
         }
 
-        try {
-            if (new Random().nextInt(10) > 2) {
-                Method m = getClass().getMethod(new String(Base64.decode("Z2V0UGFja2FnZU5hbWU=", Base64.DEFAULT)));
-                String ret = (String) m.invoke(this);
-                if (!ret.startsWith(new String(Base64.decode("bmV0LmdzYW50bmVyLg==", Base64.DEFAULT))) && !ret.startsWith(new String(Base64.decode("aW8uZ2l0aHViLmdzYW50bmVyLg==", Base64.DEFAULT)))) {
-                    m = System.class.getMethod(new String(Base64.decode("ZXhpdA==", Base64.DEFAULT)), int.class);
-                    m.invoke(null, 0);
-                }
-            }
-        } catch (Exception ignored) {
-        }
         _viewPager.addOnPageChangeListener(this);
     }
 
@@ -332,9 +339,9 @@ public class MainActivity extends AppCompatActivity
 
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults)) {
-            ContextUtils.checkForAssetUpdates(this);
-        }
+        boolean granted = PermissionChecker.checkPermissionResult(this, requestCode, permissions, grantResults);
+
+        templates.permissionResult(granted);
         new AssetUpdater.LoadAssetsThread(this).start();
         selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);
     }
@@ -354,6 +361,12 @@ public class MainActivity extends AppCompatActivity
         List<MemeData.Image> imageList = null;
 
         switch (item.getItemId()) {
+            case R.id.nav_fonts:
+                startActivity(new Intent(this, FontsActivity.class));
+                return false;
+            case R.id.action_add_template:
+                if (AppSettings.get().privateTemplates() || PermissionChecker.doIfPermissionGranted(this)) templates.choose();
+                return true;
             case R.id.action_picture_from_gallery: {
                 if (PermissionChecker.doIfPermissionGranted(this)) {
                     Intent i = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -368,7 +381,7 @@ public class MainActivity extends AppCompatActivity
 
             case R.id.nav_mode_create: {
                 _currentMainMode = 0;
-                selectTab(app.settings.getLastSelectedTab(), app.settings.getDefaultMainMode());
+                selectTab(app.settings.getLastSelectedTab(), 0);
                 _toolbar.setTitle(R.string.app_name);
                 break;
             }
@@ -399,6 +412,7 @@ public class MainActivity extends AppCompatActivity
 
             case R.id.nav_mode_hidden: {
                 _currentMainMode = 3;
+                _emptylistText.setText(getString(R.string.no_hidden_templates, getString(R.string.hide)));
                 imageList = new ArrayList<>();
 
                 for (String hidden : app.settings.getHiddenMemesTemplate()) {
@@ -407,7 +421,7 @@ public class MainActivity extends AppCompatActivity
                         imageList.add(image);
                     }
                 }
-                _toolbar.setTitle(R.string.hidden);
+                _toolbar.setTitle(R.string.hidden_templates);
                 break;
             }
             case R.id.nav_more: {
@@ -467,6 +481,10 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == TemplateActions.PICK) {
+            if (resultCode == RESULT_OK && data != null) templates.picked(data);
+            return;
+        }
 
         if (requestCode == REQUEST_LOAD_GALLERY_IMAGE) {
             if (resultCode == RESULT_OK && data != null) {
@@ -634,7 +652,6 @@ public class MainActivity extends AppCompatActivity
                 }
                 case AppCast.ASSETS_LOADED.ACTION: {
                     selectTab(_tabLayout.getSelectedTabPosition(), _currentMainMode);
-                    updateHiddenNavOption();
                     break;
                 }
             }
@@ -690,6 +707,7 @@ public class MainActivity extends AppCompatActivity
         updateSearchFilter("");
         boolean isCreateTab = _bottomNav.getSelectedItemId() == R.id.nav_mode_create;
         menu.findItem(R.id.action_picture_from_camera).setVisible(isCreateTab);
+        menu.findItem(R.id.action_add_template).setVisible(isCreateTab);
         menu.findItem(R.id.action_picture_from_gallery).setVisible(isCreateTab);
         menu.findItem(R.id.action_search_meme).setVisible(isCreateTab);
 

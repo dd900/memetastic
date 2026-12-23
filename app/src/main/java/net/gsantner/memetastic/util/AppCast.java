@@ -54,7 +54,7 @@ public class AppCast {
     //## Actions
     //########################
     public static class ASSET_DOWNLOAD_REQUEST {
-        public static final String ACTION = "ASSET_DOWNLOAD_REQUEST";
+        public static final String ACTION = "io.github.dd900.memerrific.ASSET_DOWNLOAD_REQUEST";
         public static final String EXTRA_RESULT = "EXTRA_RESULT";
 
         public static void send(Context c, int result) {
@@ -65,7 +65,7 @@ public class AppCast {
     }
 
     public static class ASSETS_LOADED {
-        public static final String ACTION = "ASSETS_LOADED";
+        public static final String ACTION = "io.github.dd900.memerrific.ASSETS_LOADED";
 
         public static void send(Context c) {
             Intent intent = new Intent(ACTION);
@@ -74,7 +74,7 @@ public class AppCast {
     }
 
     public static class DOWNLOAD_STATUS {
-        public static final String ACTION = "DOWNLOAD_STATUS";
+        public static final String ACTION = "io.github.dd900.memerrific.DOWNLOAD_STATUS";
         public static final String EXTRA_STATUS = "EXTRA_STATUS";
         public static final String EXTRA_PERCENT = "EXTRA_PERCENT";
 

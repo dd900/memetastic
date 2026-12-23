@@ -29,9 +29,9 @@
         android:title="@string/saved" />
 
     <item
-        android:id="@+id/nav_mode_hidden"
-        android:icon="@drawable/ic_remove_circle_black_24dp"
-        android:title="@string/hidden" />
+        android:id="@+id/nav_fonts"
+        android:icon="@drawable/ic_title_black_24dp"
+        android:title="@string/manage_fonts" />
 
     <item
         android:id="@+id/nav_more"

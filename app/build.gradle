@@ -38,10 +38,10 @@ android {
         buildConfigField "String", "BUILD_DATE", "\"${getBuildDate()}\""
         buildConfigField "String", "GITHASH", "\"${getGitHash()}\""
 
-        resValue "string", "manifest_package_id", "io.github.gsantner.memetastic"
-        applicationId "io.github.gsantner.memetastic"
-        versionName "1.7.3"
-        versionCode 73
+        resValue "string", "manifest_package_id", "io.github.dd900.memerrific"
+        applicationId "io.github.dd900.memerrific"
+        versionName "2.0.0"
+        versionCode 75
         setProperty("archivesBaseName", applicationId + "-v" + versionCode + "-" + versionName)
     }
 
@@ -53,7 +53,7 @@ android {
             buildConfigField "boolean", "IS_GPLAY_BUILD", "true"
         }
         flavorAtest {
-            applicationId "net.gsantner.memetastic_test"
+            applicationId "io.github.dd900.memerrific.test"
             versionCode = Integer.parseInt(new Date().format('yyMMdd'))
             versionName = new Date().format('yyMMdd')
             buildConfigField "boolean", "IS_TEST_BUILD", "true"

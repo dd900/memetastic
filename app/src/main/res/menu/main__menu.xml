@@ -42,4 +42,7 @@
         android:title="@string/get_picture_from_gallery"
         app:showAsAction="always" />
 
+    <item android:id="@+id/action_add_template"
+        android:title="@string/add_template"
+        app:showAsAction="never" />
 </menu>

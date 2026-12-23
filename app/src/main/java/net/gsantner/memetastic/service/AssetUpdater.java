@@ -39,17 +39,16 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 @SuppressLint("SimpleDateFormat")
 public class AssetUpdater {
@@ -58,7 +57,7 @@ public class AssetUpdater {
 
     private static final String URL_ARCHIVE_ZIP = "https://github.com/gsantner/memetastic-assets/archive/master.zip";
     private static final String URL_API = "https://api.github.com/repos/gsantner/memetastic-assets";
-    private final static String MEMETASTIC_CONFIG_FILE = "+0A_memetastic.conf.json";
+    static final String MEMETASTIC_CONFIG_FILE = "+0A_memetastic.conf.json";
     private final static String[] MEMETASTIC_IMAGES_EXTS = {"png", "jpg", "jpeg", "webp"};
     private final static String[] MEMETASTIC_FONT_EXTS = {"otf", "ttf"};
 
@@ -67,7 +66,7 @@ public class AssetUpdater {
     }
 
     public static File getCustomAssetsDir(AppSettings appSettings) {
-        return new File(appSettings.getSaveDirectory(), "templates");
+        return appSettings.getTemplateDirectory();
     }
 
     public static File getBundledAssetsDir(AppSettings appSettings) {
@@ -75,7 +74,13 @@ public class AssetUpdater {
     }
 
     public static File getMemesDir(AppSettings appSettings) {
-        return new File(appSettings.getSaveDirectory(), "memes");
+        return appSettings.getSaveDirectory();
+    }
+
+    public static File index(AppSettings settings, File folder, boolean templates) {
+        String id = java.util.UUID.nameUUIDFromBytes(folder.getAbsolutePath().getBytes(java.nio.charset.Charset.forName("UTF-8"))).toString();
+        File dir = new File(settings.getContext().getFilesDir(), (templates ? "templates-" : "memes-") + id);
+        return new File(dir, MEMETASTIC_CONFIG_FILE);
     }
 
     public static class UpdateThread extends Thread {
@@ -179,7 +184,6 @@ public class AssetUpdater {
     }
 
     public static class LoadAssetsThread extends Thread {
-        private static boolean _isAlreadyLoading = false;
 
         private Context _context;
         private AppSettings _appSettings;
@@ -193,10 +197,13 @@ public class AssetUpdater {
 
         @Override
         public void run() {
-            if (_isAlreadyLoading) {
-                return;
+            // An import may finish during startup; never drop its refresh.
+            synchronized (LoadAssetsThread.class) {
+                load();
             }
-            _isAlreadyLoading = true;
+        }
+
+        private void load() {
             List<MemeData.Font> fonts = MemeData.getFonts();
             List<MemeData.Image> images = MemeData.getImages();
             fonts.clear();
@@ -205,44 +212,50 @@ public class AssetUpdater {
 
             boolean permGranted = PermissionChecker.hasExtStoragePerm(_context);
 
+
+            MemeData.getCreatedMemes().clear();
+            File saved = getMemesDir(_appSettings), custom = getCustomAssetsDir(_appSettings);
             if (permGranted) {
-                loadConfigFromFolder(getMemesDir(_appSettings), new ArrayList<MemeData.Font>(), MemeData.getCreatedMemes());
-                loadConfigFromFolder(getDownloadedAssetsDir(_appSettings), fonts, images);
-                loadConfigFromFolder(getCustomAssetsDir(_appSettings), fonts, images);
+                loadConfigFromFolder(saved, new ArrayList<MemeData.Font>(), MemeData.getCreatedMemes(), index(_appSettings, saved, false));
             }
-            if (!permGranted || fonts.isEmpty() || images.isEmpty()) {
-                loadBundledAssets(fonts, images);
-                loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images);
+            if (permGranted || _appSettings.privateTemplates()) {
+                loadConfigFromFolder(custom, fonts, images, index(_appSettings, custom, true));
+            }
+            loadBundledAssets(fonts, images);
+            loadConfigFromFolder(getBundledAssetsDir(_appSettings), fonts, images, null);
+            if (permGranted || _appSettings.privateFonts()) {
+                File dir = _appSettings.getFontDirectory();
+                TemplateFiles library = FontFiles.library(_appSettings);
+                File[] files = dir.listFiles();
+                if (files != null) for (File file : files) {
+                    try {
+                        if (!library.isTemplate(file) || !file.isFile() || !file.getCanonicalFile().equals(new File(dir.getCanonicalFile(),file.getName()))
+                                || FontFiles.extension(file) == null) continue;
+                        MemeData.Font font = new MemeData.Font();
+                        font.fullPath = file;
+                        font.conf = generateFontEntry(dir,file.getName());
+                        font.typeFace = Typeface.createFromFile(file);
+                        fonts.add(font);
+                    } catch (IOException | RuntimeException ignored) { /* Skip unreadable fonts individually. */ }
+                }
             }
             MemeData.clearImagesWithTags();
-            guessLastUsedFont(fonts);
-
             MemeData.setWasInit(true);
-            _isAlreadyLoading = false;
             AppCast.ASSETS_LOADED.send(_context);
         }
 
-        private void guessLastUsedFont(final List<MemeData.Font> fonts) {
-            String lastFont = _appSettings.getLastUsedFont();
-            if (lastFont.startsWith(_context.getFilesDir().getAbsolutePath())) {
-                lastFont = "";
-            }
-
-            if (lastFont.isEmpty() || !(new File(lastFont).exists())) {
-                _appSettings.setLastUsedFont(fonts.get(0).fullPath.getAbsolutePath());
-            }
-        }
-
-        private void loadConfigFromFolder(File folder, List<MemeData.Font> dataFonts, List<MemeData.Image> dataImages) {
+        private void loadConfigFromFolder(File folder, List<MemeData.Font> dataFonts, List<MemeData.Image> dataImages, File configFile) {
             if (!folder.exists() && !folder.mkdirs()) {
                 return;
             }
-            if (folder.list().length == 0) {
+            String[] entries = folder.list();
+            if (entries == null) {
                 return;
             }
 
             MemeConfig.Config conf = null;
-            File configFile = new File(folder, MEMETASTIC_CONFIG_FILE);
+            boolean library = configFile != null;
+            if (!library) configFile = new File(folder, MEMETASTIC_CONFIG_FILE);
             if (configFile.exists()) {
                 try {
                     String contents = FileUtils.readTextFile(configFile);
@@ -259,14 +272,15 @@ public class AssetUpdater {
                 conf.setImages(new ArrayList<MemeConfig.Image>());
             }
 
-            boolean assetsChanged = checkForNewAssets(folder, conf);
+            boolean assetsChanged = checkForNewAssets(folder, conf, entries);
 
             for (MemeConfig.Font confFont : conf.getFonts()) {
+                if (library) break;
                 MemeData.Font dataFont = new MemeData.Font();
                 dataFont.conf = confFont;
                 dataFont.fullPath = new File(folder, confFont.getFilename());
-                dataFont.typeFace = Typeface.createFromFile(dataFont.fullPath);
-                if (dataFont.fullPath.exists()) {
+                if (dataFont.fullPath.isFile()) {
+                    dataFont.typeFace = Typeface.createFromFile(dataFont.fullPath);
                     if (!dataFonts.contains(dataFont)) {
                         dataFonts.add(dataFont);
                     }
@@ -275,49 +289,38 @@ public class AssetUpdater {
                 }
             }
 
-            for (MemeConfig.Image confImage : conf.getImages()) {
+            Iterator<MemeConfig.Image> records = conf.getImages().iterator();
+            while (records.hasNext()) {
+                MemeConfig.Image confImage = records.next();
                 MemeData.Image dataImage = new MemeData.Image();
                 dataImage.conf = confImage;
                 dataImage.fullPath = new File(folder, confImage.getFilename());
                 dataImage.isTemplate = true;
-                if (dataImage.fullPath.exists()) {
+                if ((!library || !confImage.getFilename().contains("/")) && dataImage.fullPath.isFile()) {
                     if (!dataImages.contains(dataImage)) {
                         dataImages.add(dataImage);
                     }
                 } else {
+                    if (library) records.remove();
                     assetsChanged = true;
                 }
             }
 
             if (assetsChanged) {
                 try {
+                    configFile.getParentFile().mkdirs();
                     FileUtils.writeFile(configFile, conf.toJson().toString());
                 } catch (Exception ignored) {
                 }
             }
         }
 
-        private boolean checkForNewAssets(File folder, MemeConfig.Config conf) {
+        private boolean checkForNewAssets(File folder, MemeConfig.Config conf, String[] entries) {
             boolean assetsChanged = false;
-            final ArrayList<String> extensions = new ArrayList<>();
-            extensions.addAll(Arrays.asList(MEMETASTIC_IMAGES_EXTS));
-            extensions.addAll(Arrays.asList(MEMETASTIC_FONT_EXTS));
-
-            // Get all files that are maybe compatible
-            ArrayList<String> files = new ArrayList<>(Arrays.asList(
-                    folder.list(new FilenameFilter() {
-                        @Override
-                        public boolean accept(File file, String s) {
-                            String flc = s.toLowerCase();
-                            for (String extension : extensions) {
-                                if (flc.endsWith("." + extension.toLowerCase())) {
-                                    return true;
-                                }
-                            }
-                            return false;
-                        }
-                    })
-            ));
+            ArrayList<String> files = new ArrayList<>();
+            for (String name : entries) {
+                if (new File(folder, name).isFile()) files.add(name);
+            }
 
             // Check if all fonts and images are indexed
             for (MemeConfig.Font data : conf.getFonts()) {
@@ -343,7 +346,7 @@ public class AssetUpdater {
                         }
                     }
                 }
-                for (String ext : MEMETASTIC_FONT_EXTS) {
+                if (folder.equals(getBundledAssetsDir(_appSettings))) for (String ext : MEMETASTIC_FONT_EXTS) {
                     if (flc.endsWith("." + ext)) {
                         MemeConfig.Font font = generateFontEntry(folder, filename);
                         if (font != null) {
@@ -401,6 +404,8 @@ public class AssetUpdater {
             tags.add(MemeConfig.Image.IMAGE_TAG_OTHER);
         }
 
+        // Match Image.fromJson so new files appear before the next launch.
+        if (!tags.contains("all")) tags.add("all");
         MemeConfig.Image confImage = new MemeConfig.Image();
         confImage.setCaptions(new ArrayList<MemeConfig.Caption>());
         confImage.setFilename(filename);

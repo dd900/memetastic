@@ -28,7 +28,7 @@ import android.support.v4.content.ContextCompat;
 
 import java.io.File;
 
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class PermissionChecker {
 

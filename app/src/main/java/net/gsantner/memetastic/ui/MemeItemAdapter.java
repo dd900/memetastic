@@ -48,7 +48,7 @@ import java.util.List;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 /**
  * Adapter to show images in given view mode
@@ -200,13 +200,17 @@ public class MemeItemAdapter extends RecyclerView.Adapter<MemeItemAdapter.ViewHo
             @Override
             public boolean onMenuItemClick(MenuItem menuItem) {
                 switch (menuItem.getItemId()) {
+                    case R.id.action_rename_template:
+                    case R.id.action_delete_template:
+                        ((MainActivity) _activity).templateActions().manage(imageData.fullPath,
+                                menuItem.getItemId() == R.id.action_delete_template);
+                        return true;
                     case R.id.memeitemadapter__popup_menu__action_fav:
                         toggleFavorite(holder);
                         return true;
                     case R.id.memeitemadapter__popup_menu__action_hide:
                         int position = holder.getAdapterPosition();
                         toggleHidden(holder, position);
-                        ((MainActivity) _activity).updateHiddenNavOption();
                         return true;
                     case R.id.memeitemadapter__popup_menu__action_title:
                         MemeData.Image image = (MemeData.Image) holder.imageView.getTag();
@@ -236,6 +240,10 @@ public class MemeItemAdapter extends RecyclerView.Adapter<MemeItemAdapter.ViewHo
                 boolean isHidden = _app.settings.isHidden(imageData.fullPath.toString());
                 boolean isFav = _app.settings.isFavorite(imageData.fullPath.toString());
                 boolean isTemplate = imageData.isTemplate;
+                boolean custom = isTemplate && _activity instanceof MainActivity &&
+                        ((MainActivity) _activity).templateActions().isCustom(imageData.fullPath);
+                itemMenu.findItem(R.id.action_rename_template).setVisible(custom);
+                itemMenu.findItem(R.id.action_delete_template).setVisible(custom);
 
                 itemMenu.findItem(R.id.memeitemadapter__popup_menu__action_hide).setVisible(isTemplate)
                         .setTitle(isHidden ? R.string.unhide : R.string.hide);

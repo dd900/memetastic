@@ -40,11 +40,20 @@ import net.gsantner.memetastic.util.PermissionChecker;
 import net.gsantner.opoc.preference.GsPreferenceFragmentCompat;
 import net.gsantner.opoc.preference.SharedPreferencesPropertyBackend;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 import java.util.Date;
+import android.os.Environment;
+import android.support.v7.app.AlertDialog;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 
 import butterknife.BindView;
 import butterknife.ButterKnife;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.R;
 
 public class SettingsActivity extends AppCompatActivity {
     static final int ACTIVITY_ID = 10;
@@ -76,8 +85,13 @@ public class SettingsActivity extends AppCompatActivity {
                 SettingsActivity.this.onBackPressed();
             }
         });
-        activityRetVal = RESULT.NOCHANGE;
+        activityRetVal = b == null ? RESULT.NOCHANGE : b.getInt("settingsResult", RESULT.NOCHANGE);
         showFragment(SettingsFragmentMaster.TAG, false);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("settingsResult", activityRetVal);
+        super.onSaveInstanceState(state);
     }
 
     @Override
@@ -147,6 +161,10 @@ public class SettingsActivity extends AppCompatActivity {
                 AppSettings settings = AppSettings.get();
 
 
+                if (eq(key, R.string.pref_key__save_directory) || eq(key, R.string.pref_key__template_directory) || eq(key, R.string.pref_key__font_directory)) {
+                    chooseFolder(preference);
+                    return true;
+                }
                 if (eq(key, R.string.pref_key__memelist_view_type)) {
                     activityRetVal = RESULT.CHANGE_RESTART;
                 }
@@ -174,6 +192,90 @@ public class SettingsActivity extends AppCompatActivity {
             return null;
         }
 
+        private void chooseFolder(Preference pref) {
+            boolean templates = eq(pref.getKey(), R.string.pref_key__template_directory);
+            boolean fonts = eq(pref.getKey(), R.string.pref_key__font_directory);
+            AppSettings settings = AppSettings.get();
+            File current = fonts ? settings.getFontDirectory() : templates ? settings.getTemplateDirectory() : settings.getSaveDirectory();
+            File third = fonts ? settings.getSaveDirectory() : settings.getFontDirectory();
+            File other = templates ? settings.getSaveDirectory() : settings.getTemplateDirectory();
+            File reset = fonts ? settings.defaultFonts() : templates ? settings.defaultTemplates() : settings.defaultSaveDirectory();
+            SettingsActivity activity = (SettingsActivity) getActivity();
+            LinearLayout content = new LinearLayout(activity);
+            content.setOrientation(LinearLayout.VERTICAL);
+            EditText path = new EditText(activity);
+            path.setSingleLine();
+            path.setId(android.R.id.edit);
+            path.setContentDescription(pref.getTitle());
+            content.addView(path);
+            ListView folders = new ListView(activity);
+            folders.setId(android.R.id.list);
+            content.addView(folders);
+            AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(pref.getTitle())
+                    .setMessage(R.string.folder_hint).setView(content)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNeutralButton(R.string.reset_folder, null).show();
+            browse(dialog, folders, path, (templates && settings.privateTemplates()) || (fonts && settings.privateFonts())
+                    ? Environment.getExternalStorageDirectory() : current);
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                if (reset.equals(other) || reset.equals(third)) path.setError(getString(R.string.folder_error));
+                else applyFolder(pref, dialog, "");
+            });
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+                if (!PermissionChecker.doIfPermissionGranted(activity)) return;
+                File chosen = new File(path.getText().toString());
+                button.setEnabled(false);
+                android.os.AsyncTask.execute(() -> {
+                    String valid = null;
+                    try {
+                        File dir = chosen.getCanonicalFile();
+                        if (chosen.isAbsolute() && dir.isDirectory() && dir.canRead() && dir.canWrite()
+                                && !dir.equals(other.getCanonicalFile()) && !dir.equals(third.getCanonicalFile())
+                                && !(dir.getPath() + "/").startsWith(activity.getApplicationInfo().dataDir + "/")
+                                && File.createTempFile(".memetastic", ".tmp", dir).delete()) valid = dir.getPath();
+                    } catch (IOException | SecurityException ignored) { }
+                    String result = valid;
+                    activity.runOnUiThread(() -> {
+                        if (!isAdded() || !dialog.isShowing()) return;
+                        button.setEnabled(true);
+                        if (result == null) path.setError(getString(R.string.folder_error));
+                        else applyFolder(pref, dialog, result);
+                    });
+                });
+            });
+        }
+
+        private void applyFolder(Preference pref, AlertDialog dialog, String path) {
+            AppSettings.get().getDefaultPreferences().edit().putString(pref.getKey(), path).apply();
+            activityRetVal = RESULT.CHANGE_RESTART;
+            doUpdatePreferences();
+            dialog.dismiss();
+        }
+
+        private void browse(AlertDialog dialog, ListView list, EditText path, File dir) {
+            path.setText(dir.getPath());
+            path.setSelection(path.length());
+            list.setAdapter(null);
+            android.os.AsyncTask.execute(() -> {
+                String[] names = dir.list((parent, name) -> !name.startsWith(".") && new File(parent, name).isDirectory());
+                if (names == null) names = new String[0];
+                Arrays.sort(names, String.CASE_INSENSITIVE_ORDER);
+                String[] children = names;
+                list.post(() -> {
+                    if (!dialog.isShowing()) return;
+                    ArrayAdapter<String> items = new ArrayAdapter<>(list.getContext(), android.R.layout.simple_list_item_1);
+                    if (dir.getParentFile() != null) items.add("..");
+                    items.addAll(children);
+                    list.setAdapter(items);
+                    list.setOnItemClickListener((parent, view, position, id) -> {
+                        String name = items.getItem(position);
+                        browse(dialog, list, path, "..".equals(name) ? dir.getParentFile() : new File(dir, name));
+                    });
+                });
+            });
+        }
+
         @Override
         protected void onPreferenceScreenChanged(PreferenceFragmentCompat preferenceFragmentCompat, PreferenceScreen preferenceScreen) {
             super.onPreferenceScreenChanged(preferenceFragmentCompat, preferenceScreen);
@@ -189,6 +291,12 @@ public class SettingsActivity extends AppCompatActivity {
         public synchronized void doUpdatePreferences() {
             super.doUpdatePreferences();
             setPreferenceVisible(R.string.pref_key__download_assets_try, false);
+            AppSettings settings = AppSettings.get();
+            updateSummary(R.string.pref_key__save_directory, settings.getSaveDirectory().getPath());
+            updateSummary(R.string.pref_key__font_directory, settings.privateFonts()
+                    ? getString(R.string.internal_fonts) : settings.getFontDirectory().getPath());
+            updateSummary(R.string.pref_key__template_directory, settings.privateTemplates()
+                    ? getString(R.string.internal_templates) : settings.getTemplateDirectory().getPath());
         }
     }
 }

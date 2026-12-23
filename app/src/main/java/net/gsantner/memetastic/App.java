@@ -27,8 +27,8 @@ import android.util.Log;
 import net.gsantner.memetastic.util.AppSettings;
 import net.gsantner.opoc.util.ShareUtil;
 
-import io.github.gsantner.memetastic.BuildConfig;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.BuildConfig;
+import io.github.dd900.memerrific.R;
 
 /**
  * The apps application object

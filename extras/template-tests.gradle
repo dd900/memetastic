@@ -1,0 +1,18 @@
+// gradle -Pandroid.useAndroidX=true -I extras/template-tests.gradle :app:testFlavorDefaultDebugUnitTest
+// Keep Robolectric's AndroidX test dependencies out of the legacy support-library build.
+allprojects { p ->
+    p.plugins.withId('com.android.application') {
+        p.android.testOptions.unitTests.includeAndroidResources = true
+        p.android.sourceSets.test.java.srcDir p.rootProject.file('extras/template-tests')
+        p.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.11.1')
+        p.tasks.withType(Test) {
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            testLogging { events 'passed', 'failed' }
+            afterSuite { suite, result ->
+                if (!suite.parent && (result.testCount == 0 || result.skippedTestCount)) {
+                    throw new GradleException('Incomplete Android regression run')
+                }
+            }
+        }
+    }
+}

@@ -101,7 +101,7 @@ public class MemeData implements Serializable {
                 return font;
             }
         }
-        return null;
+        return _fonts.isEmpty() ? null : _fonts.get(0);
     }
 
     public static synchronized List<Image> getImagesWithTag(String tag) {

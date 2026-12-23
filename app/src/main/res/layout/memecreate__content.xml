@@ -50,42 +50,88 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:visibility="gone"
-                android:weightSum="10">
+                android:gravity="center_vertical">
 
                 <EditText
                     android:id="@+id/create_caption"
                     style="@style/AppTheme.MemeCreatorEditTextOnLightBackground"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="8"
+                    android:layout_weight="1"
+                    android:saveEnabled="false"
+                    android:maxLines="3"
                     android:hint="@string/enter_caption" />
 
                 <ImageButton
                     android:id="@+id/settings_caption"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/settings"
                     android:src="@drawable/ic_settings_white_48px" />
 
                 <ImageButton
                     android:id="@+id/done_caption"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@android:string/ok"
                     android:src="@drawable/ic_done_all_black_24dp" />
             </LinearLayout>
 
-            <ImageView
+            <net.gsantner.memetastic.ui.CaptionView
                 android:id="@+id/memecreate__activity__image"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_gravity="center_horizontal"
-                android:layout_margin="0dp"
-                android:adjustViewBounds="true"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:padding="0dp" />
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/caption_canvas"
+                android:scaleType="fitCenter" />
 
+            <HorizontalScrollView
+                android:id="@+id/caption_tools"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/add_text"
+                        style="@style/Widget.AppCompat.Button.Borderless"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:minWidth="56dp"
+                        android:text="@string/add_text" />
+                    <Button
+                        android:id="@+id/undo"
+                        style="@style/Widget.AppCompat.Button.Borderless"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:minWidth="56dp"
+                        android:text="@string/undo" />
+                    <Button
+                        android:id="@+id/redo"
+                        style="@style/Widget.AppCompat.Button.Borderless"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:minWidth="56dp"
+                        android:text="@string/redo" />
+                    <Button
+                        android:id="@+id/duplicate"
+                        style="@style/Widget.AppCompat.Button.Borderless"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:minWidth="56dp"
+                        android:text="@string/duplicate" />
+                    <Button
+                        android:id="@+id/delete_text"
+                        style="@style/Widget.AppCompat.Button.Borderless"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:minWidth="56dp"
+                        android:text="@string/delete_text" />
+                </LinearLayout>
+            </HorizontalScrollView>
         </LinearLayout>
 
         <LinearLayout

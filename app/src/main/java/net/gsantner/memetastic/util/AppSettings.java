@@ -23,6 +23,8 @@ import android.content.Context;
 import android.os.Environment;
 
 import net.gsantner.memetastic.App;
+import net.gsantner.memetastic.data.CaptionDocument;
+import net.gsantner.memetastic.data.MemeData;
 import net.gsantner.memetastic.service.AssetUpdater;
 import net.gsantner.memetastic.ui.MemeItemAdapter;
 import net.gsantner.opoc.preference.SharedPreferencesPropertyBackend;
@@ -34,12 +36,10 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import io.github.gsantner.memetastic.BuildConfig;
-import io.github.gsantner.memetastic.R;
+import io.github.dd900.memerrific.BuildConfig;
+import io.github.dd900.memerrific.R;
 
 public class AppSettings extends SharedPreferencesPropertyBackend {
-    private static final int MAX_FAVS = 50;
-    private static boolean PACKAGE_CHECKED = false;
 
     //#####################
     //## Methods
@@ -47,50 +47,15 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     public AppSettings(Context context) {
         super(context);
 
-        /*
-         * Check if a MemeTastic package ID was used to build the app.
-         * If you release something based on MemeTastic you will want to remove the lines below.
-         * In any case: You MUST release the full source code.
-         *
-         * If you publish an app based on MemeTastic you MUST
-         *   Comply with the terms of GPLv3 - See https://www.gnu.org/licenses/gpl-3.0.html
-         *   Keep existing copyright notices in the app and publish full source code
-         *   Show that the app is `based on MemeTastic by MemeTastic developers and contributors`. Include a link to https://github.com/gsantner/memetastic
-         *   Show that the app is not MemeTastic but an modified/custom version, and the original app developers or contributors are not responsible for modified versions
-         *   Not use MemeTastic as app name
-         *
-         *  See more details at
-         *  https://github.com/gsantner/memetastic/blob/master/README.md#licensing
-         */
-        if (!PACKAGE_CHECKED) {
-            PACKAGE_CHECKED = true;
-            String pkg = _context.getPackageName();
-            if (!pkg.startsWith("io.github.gsantner.") && !pkg.startsWith("net.gsantner.")) {
-                String message = "\n\n\n" +
-                        "++++  WARNING: MemeTastic is licensed GPLv3.\n" +
-                        "++++  If you distribute the app you MUST publish the full source code.\n" +
-                        "++++  See https://github.com/gsantner/memetastic for more details.\n" +
-                        "++++  This warning is placed in util/AppSettings.java\n\n\n";
-                throw new RuntimeException(message);
-            }
-        }
     }
 
     public static AppSettings get() {
         return new AppSettings(App.get());
     }
 
-    // Adds a String to a String array and cuts of the last values to match a maximal size
-    private static String[] insertAndMaximize(String[] values, String value, int maxSize) {
-        List<String> list;
-        if (values == null)
-            list = new ArrayList<>();
-        else
-            list = new ArrayList<>(Arrays.asList(values));
+    private static String[] prepend(String[] values, String value) {
+        List<String> list = new ArrayList<>(Arrays.asList(values));
         list.add(0, value);
-        while (list.size() > maxSize) {
-            list.remove(maxSize - 1);
-        }
         return list.toArray(new String[list.size()]);
     }
 
@@ -125,7 +90,7 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     }
 
     public void appendFavoriteMeme(String filepath) {
-        String[] memes = insertAndMaximize(getFavoriteMemeTemplates(), filepath, MAX_FAVS);
+        String[] memes = prepend(getFavoriteMemeTemplates(), filepath);
         setFavoriteMemes(memes);
     }
 
@@ -168,8 +133,7 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
     }
 
     private void appendHiddenMeme(String filepath) {
-        String[] hiddenMeme = insertAndMaximize(getHiddenMemesTemplate(),
-                filepath, MAX_FAVS);
+        String[] hiddenMeme = prepend(getHiddenMemesTemplate(), filepath);
         setHiddenMemes(hiddenMeme);
 
     }
@@ -209,6 +173,31 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         }
 
         setHiddenMemes(newHiddenMemes.toArray(new String[newHiddenMemes.size()]));
+    }
+
+    private String layoutKey(File file) { return "caption-layout:" + file.getAbsolutePath(); }
+
+    public String getLayout(File file) {
+        return getDefaultPreferences().getString(layoutKey(file), null);
+    }
+
+    public void saveLayout(File file, String layout) {
+        getDefaultPreferences().edit().putString(layoutKey(file), layout).apply();
+    }
+
+    public boolean changeTemplatePath(File file, File target) {
+        if (file.equals(target)) return true;
+        android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit().remove(layoutKey(file));
+        String layout = getLayout(file);
+        if (target != null && layout != null) edit.putString(layoutKey(target), layout);
+        for (int key : new int[]{R.string.pref_key__favourite_meme_templates, R.string.pref_key__hidden_meme_templates}) {
+            List<String> paths = getStringList(key);
+            if (paths.remove(file.getAbsolutePath())) {
+                if (target != null && !paths.contains(target.getAbsolutePath())) paths.add(target.getAbsolutePath());
+                edit.putString(rstr(key), android.text.TextUtils.join(ARRAY_SEPARATOR, paths));
+            }
+        }
+        return edit.commit();
     }
 
     public void setLastSelectedTab(int value) {
@@ -293,20 +282,74 @@ public class AppSettings extends SharedPreferencesPropertyBackend {
         return getString(R.string.pref_key__language, "");
     }
 
+    public File defaultFonts() { return new File(getContext().getFilesDir(), "fonts"); }
+
+    public File getFontDirectory() {
+        String path = getString(R.string.pref_key__font_directory, "");
+        return path.isEmpty() ? defaultFonts() : new File(path);
+    }
+
+    public boolean privateFonts() { return getFontDirectory().equals(defaultFonts()); }
+
+    public File getDefaultFont() {
+        String path = getDefaultPreferences().getString("default-font", null);
+        return path == null ? null : new File(path);
+    }
+
+    public void setDefaultFont(File file) {
+        getDefaultPreferences().edit().putString("default-font", file == null ? null : file.getPath()).apply();
+    }
+
+    public String newCaptionFont() {
+        File pinned = getDefaultFont();
+        MemeData.Font font = MemeData.findFont(pinned);
+        if (font != null && font.fullPath.equals(pinned)) return pinned.getPath();
+        font = MemeData.findFont(new File(getLastUsedFont()));
+        return font == null ? "" : font.fullPath.getPath();
+    }
+
+    public void changeFontPath(File old, File target) {
+        if (old.equals(getDefaultFont())) setDefaultFont(target);
+        String replacement = target == null ? "" : target.getPath();
+        if (old.getPath().equals(getLastUsedFont())) setLastUsedFont(replacement);
+        android.content.SharedPreferences.Editor edit = getDefaultPreferences().edit();
+        for (String key : getDefaultPreferences().getAll().keySet()) {
+            if (!key.startsWith("caption-layout:")) continue;
+            CaptionDocument doc = new CaptionDocument();
+            doc.loadLayout(getDefaultPreferences().getString(key, null));
+            boolean changed = false;
+            for (CaptionDocument.Box box : doc.boxes()) {
+                if (old.getPath().equals(box.font)) { box.font = replacement; changed = true; }
+            }
+            if (changed) edit.putString(key, doc.layout());
+        }
+        edit.apply();
+    }
+
+    public File defaultTemplates() {
+        return new File(getContext().getFilesDir(), "templates");
+    }
+
+    public File getTemplateDirectory() {
+        String path = getString(R.string.pref_key__template_directory, "");
+        return path.isEmpty() ? defaultTemplates() : new File(path);
+    }
+
+    public boolean privateTemplates() {
+        return getTemplateDirectory().equals(defaultTemplates());
+    }
+
     public void setSaveDirectory(String value) {
         setString(R.string.pref_key__save_directory, value);
     }
 
+    public File defaultSaveDirectory() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "memetastic");
+    }
+
     public File getSaveDirectory() {
         String dir = getString(R.string.pref_key__save_directory, "");
-        if (dir.isEmpty()) {
-
-            dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-                    , rstr(R.string.app_name).toLowerCase())
-                    .getAbsolutePath();
-            setSaveDirectory(dir);
-        }
-        return new File(dir);
+        return dir.isEmpty() ? defaultSaveDirectory() : new File(dir);
     }
 
     public Date getLastAssetArchiveDate() throws ParseException {

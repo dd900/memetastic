@@ -105,18 +105,12 @@
             android:layout_height="match_parent" />
     </LinearLayout>
 
-    <android.support.design.widget.BottomNavigationView
+    <include
         android:id="@+id/bottom_navigation_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="@color/primary"
-        app:itemBackground="@color/primary"
-        app:itemIconTint="@drawable/bottomnav_color_selector"
-        app:itemTextColor="@drawable/bottomnav_color_selector"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/main__bottom_nav"
-        tools:elevation="2dp" />
+        layout="@layout/bottom_navigation" />
 
     <LinearLayout
         android:id="@+id/main__activity__infobar"
