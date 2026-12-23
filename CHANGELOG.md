@@ -1,9 +1,10 @@
 ### Memerrific 2.0.0
+- Changed: Orange grin app icon, Fonts in the bottom navigation and Hidden Templates under More with instructions for hiding templates.
 - Added: A font library with previews, a default font and a separate storage folder.
 - Added: Import images and fonts from files, Android shares or direct HTTPS links. Only confirmed URL imports need internet access. No uploads or analytics.
 - Added: Move, rotate, resize and style individual captions. Undo changes and reuse layouts without saving words.
 - Changed: Save to the exact folder selected. Templates and fonts default to private storage; indexes stay private.
-- Changed: New package io.github.dd900.memerrific. Use More → Import library to copy a backup from the old transfer build before uninstalling it.
+- Changed: New package io.github.dd900.memerrific. Import template images and fonts directly instead of restoring a library ZIP.
 
 ### Original MemeTastic history
 
